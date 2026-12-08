@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from .. import paths
-from . import checks, layout, load, prep, vote
+from . import checks, layout, load, prep, sums, typo, vote
 from . import model as M
 from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
@@ -122,17 +122,20 @@ def _merge_boxes(boxes, mark_boxes) -> list[tuple[int, int, int, int]]:
     return out
 
 
-def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
+def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Prepared]:
+    """say(druh, **údaje) hlásí průběh (okno ho kreslí jako čtecí rámečky; data jsou souřadnice upravené stránky)."""
     t0 = time.perf_counter()
+    say = say or (lambda *_a, **_k: None)
     times: dict[str, float] = {}
     def choose(a, b) -> bool:
         ch = prep.char_height(a) or 32
         return _strip_score(eng, b, ch) > _strip_score(eng, a, ch) + 0.02
-    p = prep.prepare(src.rgb, src.dpi, eng.tessdata, choose)
+    p = prep.prepare(src.rgb, src.dpi, eng.tessdata, choose, say)
     times["predúprava"] = time.perf_counter() - t0
     t = time.perf_counter()
     p = _decide_skew(p, eng)
     times["sklon"] = time.perf_counter() - t
+    say("upraveno", obraz=p.rgb, kroky=list(p.info.get("kroky", [])), sklon=p.info.get("sklon", 0.0))
     t = time.perf_counter()
     line_h = (p.info.get("vyska_tahu") or 30) * 1.6
     marks, mmask = checks.colored_marks(p.rgb, line_h)
@@ -146,22 +149,31 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
     for (x0, y0, x1, y1), _on in boxes_cb:
         text[y0:y1, x0:x1] = 255
     times["značky"] = time.perf_counter() - t
+    say("znacky", znacky=[[*m.box, m.role] for m in marks if m.role != "edge"], linky=[list(r) for r in hs + vs],
+        policka=[list(b) for b, _on in boxes_cb])
     t = time.perf_counter()
     boxes = eng.det.boxes(text)
     boxes = _merge_boxes(boxes, [m.box for m in marks])
     boxes.sort(key=lambda b: ((b[1] + b[3]) // 2, b[0]))
     times["detekce"] = time.perf_counter() - t
+    say("mapa", mapa=getattr(eng.det, "last_map", None))
+    say("radky", boxy=[list(b) for b in boxes])
     t = time.perf_counter()
     cboxes = _pad_all(boxes, text.shape)                 # výřezy s okrajem; geometrie řádku zůstává z detektoru
     crops = [text[b[1]:b[3], b[0]:b[2]] for b in cboxes]
-    fut_b = eng.pool.submit(eng.rec.read, crops)
-    reads_a = [eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT, value=255))
-               for c in crops]
+    fut_b = eng.pool.submit(eng.rec.read, crops, 8,
+                            lambda idx, rs: say("cte_b", radky=idx, texty=[r.text if r else "" for r in rs]))
+    reads_a = []
+    for i, c in enumerate(crops):
+        ta = time.perf_counter()
+        r = eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT, value=255))
+        reads_a.append(r)
+        say("cte_a", i=i, text=" ".join(w.text for w in r), ms=int(1000 * (time.perf_counter() - ta)))
     reads_b = fut_b.result()
     times["motory"] = time.perf_counter() - t
     t = time.perf_counter()
     page = M.Page(src.index, p.gray.shape[1], p.gray.shape[0], p.dpi, prep=p.info)
-    for b0, b, crop, ra, rb in zip(boxes, cboxes, crops, reads_a, reads_b):
+    for k, (b0, b, crop, ra, rb) in enumerate(zip(boxes, cboxes, crops, reads_a, reads_b)):
         for w in ra:                                    # souřadnice výřezu A → výřezu B
             w.box = (w.box[0] - PAD_A, w.box[1] - PAD_A, w.box[2] - PAD_A, w.box[3] - PAD_A)
             for ch in w.chars:
@@ -184,18 +196,37 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
         if flag:
             ln.flags.append(flag)
         page.lines.append(ln)
-    _bold(page, text)
+        say("hlas", i=k, slova=[[w.text, list(w.box), w.unsure] for w in words], n=n, ink=ln.ink, flag=flag)
     _place_checkboxes(page, boxes_cb)
     times["hlasování"] = time.perf_counter() - t
     t = time.perf_counter()
     miss = checks.uncovered_ink(text, boxes, line_h)
     if miss:
         page.flags.append(f"nepřečtený inkoust: {len(miss)} míst")
-    page.blocks = layout.build(page, hs, vs, marks)
+    shown = [m for m in marks if m.role != "edge"]
+    page.blocks = layout.build(page, hs, vs, shown)
+    page.rules = [list(map(int, r)) for r in hs + vs]
+    page.marks = [{"box": list(map(int, m.box)), "role": m.role} for m in shown]
+    finish_page(page, text)
+    sums.apply(page)
+    say("kontroly", kontroly=page.checks)
+    say("rozvrzeni", voditka=page.guides, bloky=[[b.kind, *b.box] for b in page.blocks],
+        bunky=[list(c.box) for b in page.blocks if b.kind == "table" for c in b.cells])
     times["rozvržení"] = time.perf_counter() - t
     page.times = {k: round(v, 2) for k, v in times.items()}
     page.stats = stats(page)
     return page, p
+
+
+def finish_page(page: M.Page, text: np.ndarray) -> None:
+    """Po rozvržení: typografie (účaří, třídy velikostí, tučné, vodítka) a počet znaků z obrazu u řádků, které vznikly
+    rozdělením do buněk tabulky (do té doby měly 0 – v okně pak „počty“ nesouhlasily všude, měření 2026-12-08)."""
+    typo.measure(page, text)
+    for ln in page.lines:
+        if ln.ink == 0 and ln.words:
+            x0, y0, x1, y1 = ln.box
+            pad = int(0.2 * (y1 - y0))
+            ln.ink = checks.glyph_count(text[max(0, y0 - pad):y1 + pad, max(0, x0 - 2):x1 + 2])
 
 
 def _count_flag(ink: int, n: int, n_a: int, n_b: int) -> str:
@@ -225,24 +256,6 @@ def _font_pt(words, b, dpi: float) -> float:
     if cs:
         return round(prep.dpi_to_pt(float(np.median(cs)) / 0.70, dpi), 1)
     return round(prep.dpi_to_pt((b[3] - b[1]) / 1.6, dpi), 1)
-
-
-def _bold(page: M.Page, text: np.ndarray) -> None:
-    """Tučné písmo z tloušťky tahu vůči velikosti písma (Tesseract LSTM řez písma nehlásí): slovo s tahem o 35 % silnějším,
-    než je na stránce obvyklé, je tučné."""
-    ratios = []
-    for ln in page.lines:
-        for w in ln.words:
-            x0, y0, x1, y1 = w.box
-            st = checks.stroke(text[max(0, y0):y1, max(0, x0):x1])
-            r = st / max(1e-6, ln.size) if st and ln.size else 0.0
-            ratios.append((w, r, len(w.text)))
-    good = [r for _w, r, n in ratios if r and n >= 3]
-    if len(good) < 5:
-        return
-    med = float(np.median(good))
-    for w, r, n in ratios:
-        w.bold = bool(r and n >= 2 and r > 1.35 * med)
 
 
 def _place_checkboxes(page: M.Page, cbs) -> None:

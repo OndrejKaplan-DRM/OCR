@@ -110,6 +110,8 @@ QWidget#rezimy_rada {{ background: {chrome}; border-bottom: 1px solid {line}; }}
 QToolBar#lista_bar {{ background: transparent; padding: 3px 2px; }}
 QWidget#lista QToolButton {{ padding: 3px 7px; }}
 QWidget#plocha_hlava {{ background: {chrome}; border-bottom: 1px solid {line}; }}
+QLabel#soubor {{ color: {ink}; font-size: 10pt; padding: 2px 8px; border: 1px solid {line}; border-radius: 6px;
+  background: {paper}; }}
 QWidget#plocha_hlava QLabel {{ color: {ink2}; padding: 3px 8px; }}
 QLabel#vystup_stitek {{ color: #6B5200; font-weight: bold; }}
 QWidget#panel_bok {{ background: {paper}; border-right: 1px solid {line}; }}

@@ -14,6 +14,7 @@ from .. import APP, __version__, config
 from ..core import model as M
 from . import glyphs
 from .panels import LIGHT, Panels
+from .live import Live
 from .pageview import PageView, page_words
 from .runner import Runner
 
@@ -47,6 +48,8 @@ class MainWindow(QMainWindow):
         self.runner.failed.connect(self._failed)
         self.actions: dict[str, QAction] = {}
         self._build()
+        self.live = Live(self)
+        self._overlays()
         self._update_enabled()
 
     # --- stavba okna -------------------------------------------------------------------------------------------
@@ -87,14 +90,23 @@ class MainWindow(QMainWindow):
         A("pgprev", "Předchozí strana", "up", lambda: self.goto_page(self.page - 1), "PgUp")
         A("pgnext", "Další strana", "down", lambda: self.goto_page(self.page + 1), "PgDown")
         A("about", "O aplikaci", "info", self.about, "F1")
+        A("replay", "Přehrát průchod", "play", self.replay, "F6", "Přehrát zpomaleně, jak motory stránku četly (F6)", True)
+        A("loupe", "Lupa", "loupe", self._overlays, "Ctrl+L", "Lupa na stejném místě vlevo i vpravo (Shift+kolečko = zvětšení)", True)
+        A("rulers", "Pravítka", "ruler", self._overlays, None, "Pravítka v milimetrech na obou plochách", True)
+        A("grid", "Mřížka", "grid", self._overlays, None, "Mřížka po 10 mm na obou plochách", True)
+        A("guides", "Vodítka", "guides", self._overlays, None, "Zarovnání, účaří, bloky a nitkový kříž pod myší", True)
+        A("clean", "Čisté", "clean", self.clean_view, None, "Vypnout lupu, pravítka, mřížku i vodítka")
+        for k, key in (("loupe", "ui.loupe"), ("rulers", "ui.rulers"), ("grid", "ui.grid"), ("guides", "ui.guides")):
+            self.actions[k].setChecked(config.get(key))
         self.actions["counts"].setChecked(config.get("ui.counts"))
         self.actions["voted"].setChecked(config.get("ui.show_voted"))
         self.actions["sync"].setChecked(config.get("ui.sync"))
 
-        tabs = {"Domů": ["open", "run", None, "next", "ok", "fix", None, "docx", "xlsx", "copy"],
-                "Ověřit": ["prev", "next", "ok", "fix", None, "voted", "counts"],
+        tabs = {"Domů": ["open", "run", "replay", None, "next", "ok", "fix", None, "docx", "xlsx", "copy"],
+                "Ověřit": ["prev", "next", "ok", "fix", None, "voted", "counts", None, "loupe", "guides"],
                 "Export": ["docx", "xlsx", "txt", "md", "json", "copy"],
-                "Zobrazení": ["fitw", "fitp", "zin", "zout", None, "sync", "counts", "voted", None, "pgprev", "pgnext"],
+                "Zobrazení": ["fitw", "fitp", "zin", "zout", None, "loupe", "rulers", "grid", "guides", "clean", None,
+                              "sync", "counts", "voted", None, "replay", None, "pgprev", "pgnext"],
                 "Nápověda": ["about"]}
         self.tabbar = QTabBar()
         self.tabbar.setObjectName("rezimy")
@@ -149,6 +161,8 @@ class MainWindow(QMainWindow):
             v.zoomed.connect(lambda k, o=other: o.set_scale(k) if self.actions["sync"].isChecked() else None)
             v.horizontalScrollBar().valueChanged.connect(lambda val, o=other: self._sync(o, val, True))
             v.verticalScrollBar().valueChanged.connect(lambda val, o=other: self._sync(o, val, False))
+            v.pointer.connect(other.set_pointer)
+            v.magnified.connect(lambda m, o=other: (o.set_overlays({}, m), config.set("ui.loupe_mag", m)))
         self.split = QSplitter(Qt.Orientation.Horizontal)
         self.split.addWidget(self._titled(self.src, "Zdroj – upravený obraz (narovnaný, vyrovnané světlo)", None))
         self.split.addWidget(self._titled(self.out, "Výstup – pracovní kopie", "redukcionistický obraz: text, odstavce, tabulky"))
@@ -167,6 +181,10 @@ class MainWindow(QMainWindow):
         tl.setContentsMargins(8, 0, 0, 0)
         tl.addWidget(self.tabbar)
         tl.addStretch(1)
+        self.file_lab = QLabel("")                 # otevřený soubor: hned vidět, s čím se pracuje
+        self.file_lab.setObjectName("soubor")
+        tl.addWidget(self.file_lab)
+        tl.addSpacing(14)
         root = QWidget()
         v = QVBoxLayout(root)
         v.setContentsMargins(0, 0, 0, 0)
@@ -220,10 +238,16 @@ class MainWindow(QMainWindow):
         if path:
             self.open(path)
 
+    def set_file_label(self, name: str, pages: int = 0, size: int = 0) -> None:
+        parts = [f"<b>{name}</b>"] + ([f"{pages} str."] if pages else []) + ([f"{size // 1024} kB"] if size else [])
+        self.file_lab.setText(" · ".join(parts))
+
     def open(self, path: str, run: bool = True) -> None:
+        self.live.stop_replay()
         self.path = path
         self.doc = None
         self.setWindowTitle(f"{os.path.basename(path)} – {APP}")
+        self.set_file_label(os.path.basename(path), 0, os.path.getsize(path) if os.path.exists(path) else 0)
         config.add_recent(path)
         self.src.clear()
         self.out.clear()
@@ -242,7 +266,8 @@ class MainWindow(QMainWindow):
             self.open_dialog()
             return
         self.busy.show()
-        self.msg.setText("Rozpoznávám… (dva motory, asi 5–10 s na stranu)")
+        self.msg.setText("Spouštím oba motory… (asi 5–10 s na stranu)")
+        self.live.start(self.path)
         self.runner.start(self.path)
         self._update_enabled()
 
@@ -251,11 +276,13 @@ class MainWindow(QMainWindow):
 
     def _failed(self, text: str) -> None:
         self.busy.hide()
+        self.live.finish()
         self.msg.setText("Chyba: " + text)
         self._update_enabled()
 
     def _loaded(self, doc: M.Document, images: list[str]) -> None:
         self.busy.hide()
+        self.live.finish()
         self.doc = doc
         self.images = images
         self.pixmaps = [QPixmap(p) if os.path.exists(p) else None for p in images]
@@ -393,7 +420,8 @@ class MainWindow(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            write_export(self.doc, kind, path, self.images, config.get("export.mark"))
+            from ..export.files import write
+            write(self.doc, kind, path, self.images, config.get("export.mark"))
             self.msg.setText(f"Uloženo: {path}")
         except OSError as e:
             QMessageBox.warning(self, APP, f"Soubor se nepodařilo uložit:\n{e}")
@@ -430,6 +458,34 @@ class MainWindow(QMainWindow):
         self.src.zoom(f)
         self.out.set_scale(self.src.scale_k)
 
+    def _overlays(self) -> None:
+        opts = {k: self.actions[k].isChecked() for k in ("loupe", "rulers", "grid", "guides")}
+        for k, v in opts.items():
+            config.set("ui." + k, v)
+        for v in (self.src, self.out):
+            v.set_overlays(opts, config.get("ui.loupe_mag"))
+
+    def clean_view(self) -> None:
+        for k in ("loupe", "rulers", "grid", "guides"):
+            self.actions[k].setChecked(False)
+        self._overlays()
+
+    def replay(self) -> None:
+        if self.live.viz.replaying:
+            self.live.stop_replay()
+            self.actions["replay"].setChecked(False)
+            self.show_page(self.page)
+            return
+        if not self.live.can_replay():
+            self.actions["replay"].setChecked(False)
+            self.msg.setText("Průchod jde přehrát po rozpoznání souboru (záznam z posledního běhu).")
+            return
+        self.live.replay(self.page, self._replay_done)
+
+    def _replay_done(self) -> None:
+        self.actions["replay"].setChecked(False)
+        self.show_page(self.page)
+
     def toggle_counts(self) -> None:
         config.set("ui.counts", self.actions["counts"].isChecked())
         self.show_page(self.page)
@@ -462,6 +518,7 @@ class MainWindow(QMainWindow):
         for k in ("next", "prev", "ok", "fix", "docx", "xlsx", "txt", "md", "json", "copy", "pgprev", "pgnext"):
             self.actions[k].setEnabled(has)
         self.actions["run"].setEnabled(bool(self.path) and not self.runner.running())
+        self.actions["replay"].setEnabled(has and not self.runner.running())
 
     # --- přetažení souboru ---------------------------------------------------------------------------------------
     def dragEnterEvent(self, e):
@@ -486,24 +543,3 @@ def _first_word(page: M.Page, li: int) -> int:
             return k
         k += len(ln.words)
     return -1
-
-
-def write_export(doc: M.Document, kind: str, path: str, images: list[str], mark: bool) -> None:
-    """Výstup ze stávajícího modelu (i s opravami z okna) do souboru; zápis přes dočasný soubor."""
-    tmp = path + ".part"
-    if kind == "docx":
-        import numpy as np
-        from PIL import Image
-
-        from ..export import docx_out
-        arrays = [np.asarray(Image.open(p).convert("RGB")) if os.path.exists(p) else None for p in images]
-        docx_out.write(doc, tmp, arrays, mark)
-    elif kind == "xlsx":
-        from ..export import xlsx_out
-        xlsx_out.write(doc, tmp)
-    else:
-        from ..export import text_out
-        text = {"txt": text_out.plain, "md": text_out.markdown, "json": text_out.to_json}[kind](doc)
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(text)
-    os.replace(tmp, path)

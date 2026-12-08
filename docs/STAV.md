@@ -1,8 +1,25 @@
 # Stav a předávka
 
-Poslední sešna: **2026-12-08 večer** (první, založení repa). Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
+Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
+Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
 
-## Verze 0.1.0 (E0) – co je hotové
+## Verze 0.2.0 – co přibylo (2026-12-09)
+
+- **Výstup vpravo jako zdroj** (D-015): `core/typo.py` měří ze spojitých tahů účaří, výšku malých písmen, třídy velikostí
+  stránky, tučné po řádcích a vodítka zarovnání; `ui/typeset.py` sází jedním písmem na společné účaří, šíře písma stránky
+  jedním měřítkem, úsek ±7 %; linky z obrazu. Snímky obou ploch bez okna: `python tests/snap.py SOUBOR --slozka OUT`.
+- **Průchod naživo a přehrání** (D-018): karta s kolečkem a jménem souboru, původní fotka s nalezeným listem, mapa detektoru,
+  rámečky řádků, červený čtecí rámeček Tesseractu, modré dávky PP-OCR, text obou motorů vpravo, hlasování, kontroly, vodítka;
+  F6 přehraje průchod zpomaleně (`ui.replay_speed`, výchozí 0,35×).
+- **Lupa, pravítka, mřížka, vodítka, Čisté** zrcadlově na obou plochách (D-019).
+- **Kontrolní součty a číslice** (D-017): součty ve sloupcích, IČO, rodné číslo, účet, IBAN, data; panel Informace je vypíše,
+  vodítka je orámují zeleně / červeně; počty znaků po řadách zrcadlově (vlevo z obrazu, vpravo výstup).
+- **Opravy rozpoznávání:** namodralý černý text už není razítko (D-016), datum „20. 4. 2025“ drží mezery (D-020), strop
+  zvětšení 40 Mpx, počet znaků z obrazu i v buňkách tabulek.
+- **Soukromé zkušební dokumenty:** repo `OndrejKaplan-DRM/OCR-testdata` (soukromé, ověřeno), 7 PDF / 13 stran v `dokumenty/`,
+  pravda zatím nepřepsaná (`pravda/`). Pravidla v jeho CLAUDE.md: nic odtud do veřejného repa, paměti ani chatu.
+
+## Verze 0.1.0 (E0) – základ
 
 - **Plán a research:** `docs/PLAN.md` (cíl, definice 99,9 %, konzilium, 5Why, mentální modely, Pareto, 48 use casů, FAQ, ELI20, etapy),
   `docs/RESEARCH.md` (motory, hlasování, Apple/ABBYY/Windows/Chrome, stížnosti uživatelů, zdroje).
@@ -52,14 +69,12 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-1. **Co Ondřej uvidí na T460** (zip z Releases → `OCRboy.exe`, otevřít jeho dokumenty): jestli výstup vpravo odpovídá, co ho štve,
-   jak dlouho čeká. Neptat se na čísla.
-2. **Ondřejovy dokumenty jako měřítko** (jsou jen v `/home/claude/ocr-private/` této sešny; v nové sešně je musí poslat znovu):
-   přepsat pravdu z obrazu (skill `ocr-skeny`, krok 6), změřit tichou chybovost na nich, z typických vad udělat nové druhy
-   ve `tests/gen_cases.py` (výplatní páska s fixou zvýrazněnými poli, notářský zápis s pomlčkovými výplněmi „- - -“, sken z Adobe Scan
-   s vlastní vrstvou).
-3. Tiché chyby, které hlasování nevidí (TODO → první body), pak lab a kopie.
-4. Zeštíhlit sestavení (opencv-headless bez videa, ICU z tesserocr, PIL avif, lxml jen kvůli python-docx).
-
-Startovní prompt další sešny: „Navazujeme na OCR-boy (repo OndrejKaplan-DRM/OCR). Přečti CLAUDE.md a pokračuj podle docs/STAV.md
-→ Kde začít příště. /sw-standardy /ocr-skeny“ + co Ondřej viděl na svém stroji.
+1. **Ondřejova zkouška 0.2.0 na T460** (zip z Releases): vypadá výstup vpravo jako zdroj? Je průchod naživo srozumitelný
+   a není moc pomalý? Lupa, vodítka. Neptat se na čísla.
+2. **Pravda pro Ondřejovy dokumenty** (`OCR-testdata`, klon přes `add_repo`, nejdřív ověřit `.private == true`): přepsat
+   pravdu z obrazu (skill `ocr-skeny`, krok 6), začít výplatními páskami (3 strany, čísla); napsat `tests/bench_real.py`
+   (cesta z `OCR_TESTDATA`, do repa OCR jen souhrnná čísla bez názvů) a změřit tichou chybovost na skutečných dokumentech.
+3. **Z vad skutečných dokumentů nové druhy v `tests/gen_cases.py`:** výplatní páska (husté tabulky čísel, zvýrazňovač, čárový
+   kód), notářský zápis (výplň „- - -“ – teď se čte jako linka nebo se ztrácí, v TODO), sken z Adobe Scan.
+4. Pak TODO podle přínosu: tiché chyby, které vidí oba motory stejně (třetí hlas jen pro sporná slova), laboratorní tabulky,
+   kopie kopie.

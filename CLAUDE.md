@@ -26,6 +26,10 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí `docs/DECISIONS.md`
 | Celý běh stránky | `src/ocrboy/core/pipeline.py` |
 | Hlasování motorů, váhy, naučené dvojice | `core/vote.py`, `data/pairs.json` (`python tests/bench.py --kalibrace`) |
 | Rozvržení (tabulky, sloupce, odstavce) | `core/layout.py` |
+| Typografie (účaří, třídy velikostí, tučné, vodítka) a sazba výstupu | `core/typo.py`, `ui/typeset.py`; snímky `tests/snap.py` |
+| Kontrolní součty, IČO, účet, IBAN, data | `core/sums.py` |
+| Průchod naživo, karta s kolečkem, přehrání; lupa a vodítka | `ui/viz.py`, `ui/busy.py`, `ui/live.py`; `ui/overlays.py` |
+| Ondřejovy skutečné dokumenty (soukromé) | repo `OndrejKaplan-DRM/OCR-testdata` (jen přes `add_repo`, ověřit `.private`) |
 
 ## Stavba
 
@@ -38,7 +42,7 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí `docs/DECISIONS.md`
   (tichá chybovost, označeno, čísla, buňky, odstavce). Kalibrace se učí na písmech dejavu + mono a měří na sans + serif.
 - Číslice se nikdy nerozhodují potichu (neshoda v číslu = označit).
 - Repo je veřejné: žádné skutečné dokumenty, jména ani údaje třetích osob. Zkušební stránky vyrábí `tests/gen_cases.py`.
-  Ondřejovy dokumenty jen do `/home/claude/ocr-private/` mimo repo, po sešně smazat (skill `ocr-skeny`).
+  Ondřejovy dokumenty jsou v soukromém repu `OCR-testdata`; pracovní výstupy jen do `/home/claude/ocr-private/` mimo repa.
 - Aplikace nesmí použít síť. Modely stahuje jen `packaging/get_models.py` (sestavení a vývoj).
 - Výstupy jsou vždy nové soubory, originál se nemění.
 - Deník při události: `std.py log dec|bug|exp|warn|win` hned (i neúspěšný pokus s čísly mezikroků).

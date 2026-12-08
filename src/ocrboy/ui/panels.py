@@ -87,7 +87,7 @@ class Panels(QStackedWidget):
                 if flagged:
                     seen_lines.add(li)
                 alts = sorted({a for ch in w.chars if ch.state in (M.UNSURE, M.ONE) for a, _p in ch.alts if a})
-                label = w.text + (f"   ← {', '.join(alts[:4])}" if alts else "")
+                label = w.text + (f"   ← {', '.join(alts[:4])}" if alts else "") + (f"   [{w.note}]" if w.note else "")
                 if not w.unsure:
                     ln = page.lines[li]
                     label = f"řádek „{ln.text[:40]}…“: znaků {ln.n_chars}, v obraze {ln.ink}"
@@ -122,7 +122,16 @@ def info_text(doc: M.Document) -> str:
                   f"  slov {st.get('slov')}, znaků {st.get('znaku')}, shoda motorů {100 * st.get('shoda', 0):.1f} %",
                   f"  ke kontrole: slov {st.get('slov_ke_kontrole')}, řádků {st.get('radku_ke_kontrole')}",
                   f"  stavy znaků: {st.get('stavy')}",
-                  f"  časy (s): {p.times}"] + [f"  ! {f}" for f in p.flags] + [""]
+                  f"  časy (s): {p.times}"] + [f"  ! {f}" for f in p.flags]
+        if p.checks:
+            ok = sum(1 for c in p.checks if c["ok"])
+            lines.append(f"  kontrolní součty a číslice: sedí {ok}, nesedí {len(p.checks) - ok}")
+            lines += [f"    {'✓' if c['ok'] else '✗'} {c['druh']}: {c['text']}" for c in p.checks[:30]]
+        typo = p.typo or {}
+        if typo:
+            lines.append(f"  písmo: velikosti {typo.get('velikosti_b')} b., vodítek zarovnání {len(p.guides)}")
+        lines.append("")
     lines.append("Žlutě = motory se neshodly; oranžově = znak viděl jen jeden motor; červeně čárkovaně = počet znaků na řádku "
-                 "nesouhlasí s obrazem. Tab = další místo ke kontrole, Enter = potvrdit, F2 = opravit.")
+                 "nesouhlasí s obrazem; zeleně = kontrolní součet nebo číslice sedí. Tab = další místo ke kontrole, Enter = potvrdit,"
+                 " F2 = opravit.")
     return "\n".join(lines)

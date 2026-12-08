@@ -25,6 +25,7 @@ def command() -> tuple[str, list[str]]:
 
 class Runner(QObject):
     progress = Signal(str)
+    event = Signal(dict)                  # každý řádek průběhu (viz.py ho kreslí; self.events = záznam pro přehrání)
     finished = Signal(object, list)       # (Document, [cesty k obrazům stran])
     failed = Signal(str)
 
@@ -34,6 +35,7 @@ class Runner(QObject):
         self.tmp: str | None = None
         self._buf = b""
         self._err = ""
+        self.events: list[dict] = []
 
     def running(self) -> bool:
         return self.proc is not None and self.proc.state() != QProcess.ProcessState.NotRunning
@@ -56,7 +58,7 @@ class Runner(QObject):
         p.readyReadStandardOutput.connect(self._read)
         p.readyReadStandardError.connect(lambda: self._stderr(p))
         p.finished.connect(self._done)
-        self.proc, self._buf, self._err = p, b"", ""
+        self.proc, self._buf, self._err, self.events = p, b"", "", []
         p.start(exe, args)
 
     def _stderr(self, p: QProcess) -> None:
@@ -71,6 +73,8 @@ class Runner(QObject):
             except ValueError:
                 continue
             k = msg.get("krok")
+            self.events.append(msg)
+            self.event.emit(msg)
             if k == "strana":
                 self.progress.emit(f"Rozpoznávám stranu {msg['strana']} z {msg['stran']}…")
             elif k == "motory":

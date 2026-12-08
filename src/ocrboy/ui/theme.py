@@ -11,7 +11,8 @@ c = {
     "flag": "#E5484D",          # řádek: počet znaků z obrazu nesedí
     "voted": "#B9E3C6",         # rozhodnuto hlasováním (jen při zapnutém zobrazení)
     "fixed": "#9CC3FF",         # opraveno ručně
-    "link": "#2459C0",          # protějšek slova pod myší
+    "link": "#2459C0",
+    "ok": "#2E9E5B",            # kontrola sedí (počet znaků vlevo = vpravo, součet, kontrolní číslice)          # protějšek slova pod myší
     "work": "#ECEEF1",          # plocha výstupu („pracovní kopie“): lehce šedá, ať je jasné, že to není originál
 }
 name = "modern"

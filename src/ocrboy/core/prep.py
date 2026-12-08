@@ -106,8 +106,13 @@ def _rot90(a: np.ndarray, deg: int) -> np.ndarray:
     return np.ascontiguousarray(np.rot90(a, k={90: 1, 180: 2, 270: 3}[deg]))
 
 
+MAX_PIXELS = 40e6           # strop zvětšení: A4 ≈ 5300 × 7500 bodů (notářský zápis s drobným písmem dal ×4 = 122 Mpx,
+                            # 20 s a nečitelné okno; 2026-12-08). Písmo pak má ~17 bodů, motorům to stačí.
+
+
 def _scale_to(gray: np.ndarray, rgb: np.ndarray, ch: float | None):
     scale = float(np.clip(TARGET_H / ch, 0.5, 4.0)) if ch else 1.0
+    scale = min(scale, max(1.0, (MAX_PIXELS / max(1, gray.shape[0] * gray.shape[1])) ** 0.5))
     if abs(scale - 1) <= 0.12:
         return gray, rgb, 1.0
     interp = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
@@ -116,19 +121,25 @@ def _scale_to(gray: np.ndarray, rgb: np.ndarray, ch: float | None):
     return gray, rgb, scale
 
 
-def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None) -> Prepared:
+def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None) -> Prepared:
     """choose(šedý, šedý otočený) → True, když se otočená stránka čte lépe (zkouška čtením z pipeline). Bez ní rozhodne
     jistota OSD. OSD se na vybledlé stránce spletlo o 180° (měření 1): proto zkouška, ne slepá důvěra."""
     info: dict = {"kroky": []}
     steps = info["kroky"]
     from PIL import Image
+    orig = rgb
     st = photo.straighten(Image.fromarray(rgb))
+    corners = None
     if st is not None:
-        flat, dpi_est, _back = st
+        flat, dpi_est, back = st
+        fw, fh = flat.size
+        corners = [back(0, 0), back(fw - 1, 0), back(fw - 1, fh - 1), back(0, fh - 1)]
         rgb = np.asarray(flat).copy()
         dpi = dpi_est
         steps.append("fotka: list narovnán")
         info["fotka"] = True
+    if say is not None:
+        say("puvodni", obraz=orig, rohy=corners)
     gray = flatten_light(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY))
     ch = char_height(gray)
     if not dpi:

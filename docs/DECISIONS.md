@@ -33,3 +33,21 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
 - **D-014 Okno:** nahoře záložky (Domů, Ověřit, Export, Zobrazení, Nápověda) s jednou řadou tlačítek s popisky; vlevo úzký pruh
   ikon (Ke kontrole, Stránky, Struktura, Informace); uprostřed zdroj | výstup se společným posunem a zoomem, slovo pod myší zvýrazněné
   na obou stranách; plocha výstupu lehce šedá („pracovní kopie“, jak chtěl Ondřej u PDF-boy). Tab/Enter/F2 jako ABBYY Ověření.
+- **D-015 Výstup se sází po řádcích z měření obrazu, ne ze slov motorů** (2026-12-08, Ondřej: „ta pravá strana vypadá
+  otřesně“). Jádro (`core/typo.py`) změří ze spojitých tahů účaří a výšku malých písmen řádku, shlukne výšky do tříd
+  velikostí stránky (±10 %, malá skupina třídu netvoří, nejisté měření → převládající třída) a najde svislá vodítka
+  zarovnání. Okno (`ui/typeset.py`) kreslí jedním písmem, velikost podle výšky malých písmen písma, všechna slova řádku na
+  společném účaří, šíře písma dokumentu jedním měřítkem stránky (0,72–1,2) a úsek řádku smí odbočit jen o ±7 %; slovo
+  stojí na svém místě a kotví se ke straně vodítka. Na 13 stranách Ondřejových dokumentů 1–3 velikosti na stránku.
+- **D-016 Barevný inkoust = barevnost max−min kanálu, ne sytost HSV; razítko ≠ zabarvený text.** Barevné body ležící těsně
+  u tmavých tahů s nádechem stránky jsou okraje černého textu (namodralý sken); barevný proužek na okraji fotky se vybělí,
+  ale do výstupu nejde; světle žlutý zvýrazňovač není inkoust. Viz deník 2026-12-08 (tři slepé uličky).
+- **D-017 Kontrolní součty a číslice** (`core/sums.py`): nejistou číslici potvrdí jen souvislá řada ve sloupci, IČO, rodné
+  číslo, účet (jen s kódem banky ČNB) a IBAN; nesedící identifikátor nebo neplatné datum označí i číslici, na které se motory
+  shodly. Součty 2–3 čísel a dvojic jsou jen informace (náhodná shoda ~1 %).
+- **D-018 Průchod naživo a přehrání** (`ui/viz.py`, `ui/busy.py`, `ui/live.py`): proces rozpoznávání hlásí události
+  (stdout + `prubeh.jsonl`), okno kreslí čtecí rámečky obou motorů a umí průchod přehrát zpomaleně (F6). Karta s kolečkem
+  se ukáže hned po otevření souboru.
+- **D-019 Vrstvy zobrazení zrcadlově na obou plochách** (`ui/overlays.py`): lupa (Ctrl+L, Shift+kolečko), pravítka v mm,
+  mřížka 10 mm, vodítka (zarovnání, účaří, bloky, kontroly, nitkový kříž); „Čisté“ vše vypne. Nic z toho není v exportu.
+- **D-020 Mezera za tečkou mezi číslicemi podle obrazu** (datum „20. 4. 2025“), za desetinnou čárkou nikdy (D-012 platí).

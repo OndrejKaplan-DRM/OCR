@@ -284,7 +284,8 @@ def _spaces_from_image(chars: list[M.Char], cw: float) -> None:
         a, b = chars[i - 1], chars[i + 1]
         gap = b.box[0] - a.box[2]
         if a.c in ",." and b.c.isdigit() and i >= 2 and chars[i - 2].c.isdigit():
-            ch.c = ""
+            if a.c == "," or gap < 0.35 * cw:              # „39, 90“ ne; datum „20. 4. 2025“ ano (mezera v obraze)
+                ch.c = ""
             continue
         if a.c.isdigit() and b.c.isdigit():
             left = right = 0

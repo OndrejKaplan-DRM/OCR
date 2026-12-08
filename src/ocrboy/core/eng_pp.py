@@ -54,8 +54,9 @@ class Recognizer:
         self.chars = _dict(os.path.join(model_dir, "latin_rec.yml"))
         self.inp = self.sess.get_inputs()[0].name
 
-    def read(self, crops: list[np.ndarray], batch: int = 8) -> list[PRead]:
-        """Šedé výřezy řádků → přečtený text se znaky. Dávky podle šířky (méně vycpávky)."""
+    def read(self, crops: list[np.ndarray], batch: int = 8, on_batch=None) -> list[PRead]:
+        """Šedé výřezy řádků → přečtený text se znaky. Dávky podle šířky (méně vycpávky).
+        on_batch(indexy, přečtené) se volá po každé dávce (průběh pro okno: modrý čtecí rámeček)."""
         order = sorted(range(len(crops)), key=lambda i: crops[i].shape[1] / max(1, crops[i].shape[0]))
         out: list[PRead | None] = [None] * len(crops)
         for s in range(0, len(order), batch):
@@ -78,6 +79,8 @@ class Recognizer:
                 px = mw / steps * scales[k]                       # bodů výřezu na krok CTC
                 limit = int(np.ceil(ims[k].shape[1] / (mw / steps)))
                 out[i] = self._decode(y[k, :limit], px)
+            if on_batch is not None:
+                on_batch(list(idx), [out[i] for i in idx])
         return out  # type: ignore[return-value]
 
     def _decode(self, prob: np.ndarray, px: float) -> PRead:
@@ -116,6 +119,7 @@ class Detector:
         bgr = np.repeat(im[:, :, None], 3, 2).astype(np.float32) / 255.0
         bgr = (bgr - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
         y = self.sess.run(None, {self.inp: bgr.transpose(2, 0, 1)[None]})[0][0, 0]
+        self.last_map = y                                       # mapa „kam padne zrak“ pro průběh v okně
         bitmap = (y > thresh).astype(np.uint8)
         cnts, _ = cv2.findContours(bitmap, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
         sx, sy = w / nw, h / nh

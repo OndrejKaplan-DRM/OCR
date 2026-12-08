@@ -52,6 +52,33 @@ def test_full_flow_open_recognize_verify_fix_export(tmp_path, monkeypatch):
     assert w.doc is not None, w.msg.text()
     assert any(b.kind == "table" for b in w.doc.pages[0].blocks)
     assert w.src.words and len(w.src.words) == len(w.out.words)
+    kinds = {e.get("krok") for e in w.runner.events}                 # průchod hlášený oknu (čtecí rámečky)
+    assert {"upraveno", "radky", "cte_a", "cte_b", "hlas", "kontroly", "rozvrzeni", "strana_hotova"} <= kinds
+    assert not w.live.card.isVisible() and "faktura.png" in w.file_lab.text()
+    st = w.out.typeset_stats()                                       # sazba: klidný výstup
+    assert st["pocet_velikosti"] <= 3 and st["prekryvy"] <= 1, st
+    page = w.doc.pages[0]
+    assert all(ln.base and ln.xh for ln in page.lines if ln.words)
+    assert all(ln.ink != 0 for ln in page.lines if ln.n_chars >= 3)    # i řádky v buňkách tabulky (chyba 2026-12-08)
+    w.actions["loupe"].setChecked(True)
+    w._overlays()
+    x0, y0, x1, y1 = w.src.words[0][1].box
+    from PySide6.QtCore import QPointF
+    w.out.set_pointer(QPointF((x0 + x1) / 2, (y0 + y1) / 2))
+    img = w.out._loupe
+    assert img is not None and any(img.pixelColor(x, y).lightness() < 128 for x in range(0, 240, 3) for y in range(0, 240, 3))
+    w.clean_view()
+    done = QEventLoop()
+    from ocrboy import config
+    config.set("ui.replay_speed", 2.0)
+    w.actions["replay"].setChecked(True)
+    w.replay()
+    assert w.live.viz.replaying
+    w.live.viz.timers[-1].timeout.connect(lambda: QTimer.singleShot(50, done.quit))
+    QTimer.singleShot(60000, done.quit)
+    done.exec()
+    assert not w.live.viz.replaying and not w.actions["replay"].isChecked()
+    assert w.out.words                                               # po přehrání zase hotová sazba
     if w._targets():
         w.focusNextPrevChild(True)                       # Tab
         assert w.sel >= 0

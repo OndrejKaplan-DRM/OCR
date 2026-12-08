@@ -50,29 +50,42 @@ def glyph_count(crop: np.ndarray) -> int:
 
 
 def color_mask(rgb: np.ndarray) -> np.ndarray:
-    """Barevný inkoust (razítko, modré pero): sytost a nepříliš světlé. Černý a šedý tisk sem nepatří."""
+    """Barevný inkoust (razítko, modré pero): barevnost max−min kanálu nad nádechem černého textu a nepříliš světlé. Černý a šedý tisk sem
+    nepatří, ani když je na skenu namodralý: sytost HSV tmavé body přeceňuje (černý text notářského zápisu měl
+    S > 70 a barevnost jen 31, měření 2026-12-08). Světle žlutý zvýrazňovač pod textem také ne – text pod ním je černý."""
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-    s, v = hsv[:, :, 1].astype(np.int16), hsv[:, :, 2].astype(np.int16)
-    return ((s > 70) & (v < 235) & (v > 40)).astype(np.uint8) * 255
+    h, v = hsv[:, :, 0], hsv[:, :, 2].astype(np.int16)
+    chroma = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
+    marker = (h >= 18) & (h <= 40) & (v >= 150)          # světle žlutý zvýrazňovač (ne oranžový stůl na okraji fotky)
+    dark = chroma[v < 110]                              # nádech černého textu této stránky (čistý tisk ~14,
+    tint = float(np.percentile(dark, 90)) if dark.size > 500 else 0.0   # namodralý sken notáře ~45–50)
+    sat = hsv[:, :, 1].astype(np.int16) > 70
+    bright = (v >= 120) & sat & (chroma >= max(40, tint + 12))           # světlý barevný inkoust (razítko po focení ~65)
+    return (((chroma >= 70) & (v >= 70) | bright) & (v < 235) & ~marker).astype(np.uint8) * 255
 
 
 @dataclass
 class Mark:
     box: tuple[int, int, int, int]
-    role: str             # "stamp", "signature"
+    role: str             # "stamp", "signature", "edge" (barevný okraj fotky: jen vybělit, do výstupu ne)
 
 
 def colored_marks(rgb: np.ndarray, line_h: float) -> tuple[list[Mark], np.ndarray]:
     """Barevné oblasti velké aspoň jako dva řádky → (značky, maska jejich inkoustu)."""
     mask = color_mask(rgb)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))   # šum JPEG a nažloutlého papíru pryč
+    v = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)[:, :, 2]
+    chroma = rgb.max(axis=2).astype(np.int16) - rgb.min(axis=2).astype(np.int16)
+    dark = v < 110
+    tint = float(np.percentile(chroma[dark], 90)) if dark.sum() > 500 else 0.0
+    near_dark = cv2.dilate(dark.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     if mask.sum() == 0:
         return [], mask
     H, W = mask.shape
     k = max(3, int(line_h * 0.6)) | 1
     blob = cv2.dilate(mask, np.ones((k, k), np.uint8))
     n, lab, st, _c = cv2.connectedComponentsWithStats(blob, 8)
-    marks = []
+    marks, edges = [], []
     keep = np.zeros_like(mask)
     for i in range(1, n):
         x, y, w, h, a = st[i]
@@ -82,12 +95,23 @@ def colored_marks(rgb: np.ndarray, line_h: float) -> tuple[list[Mark], np.ndarra
         fill = ink.mean()
         if fill < 0.02 or w * h > 0.5 * W * H:             # řídké tečky přes půl stránky nejsou razítko
             continue
+        edge = x <= 2 or y <= 2 or x + w >= W - 2 or y + h >= H - 2
+        if edge and (min(w, h) < 1.5 * line_h or max(w, h) > 4 * min(w, h)):   # barevný proužek okraje (stůl, hrana):
+            keep[y:y + h, x:x + w] |= mask[y:y + h, x:x + w]   # do čtení nepatří (vybělit, řádky v něm zahodit),
+            edges.append(Mark((int(x), int(y), int(x + w), int(y + h)), "edge"))      # do výstupu taky ne
+            continue
+        mm = mask[y:y + h, x:x + w] > 0
+        adj = (mm & near_dark[y:y + h, x:x + w]).sum() / max(1, int(mm.sum()))
+        dk = chroma[y:y + h, x:x + w][dark[y:y + h, x:x + w]]
+        if adj >= 0.5 and (dk.size == 0 or float(np.median(dk)) <= tint + 10):
+            continue          # barevné jsou jen okraje černých tahů s nádechem stránky: zabarvený text skenu, ne razítko
+            # (notář: sousedství 0,4–1,0, tmavé body s nádechem stránky; razítka 0,0; propiska 1,0, ale sytě modrá)
         sub = (mask[y:y + h, x:x + w] > 0).astype(np.uint8)
         nc = cv2.connectedComponents(sub, connectivity=8)[0] - 1
         role = "stamp" if nc >= 8 or (fill > 0.08 and w > 3 * line_h and h > 3 * line_h) else "signature"
         marks.append(Mark((int(x), int(y), int(x + w), int(y + h)), role))
         keep[y:y + h, x:x + w] |= mask[y:y + h, x:x + w]
-    return _merge_marks(marks, line_h), keep
+    return _merge_marks(marks, line_h) + edges, keep
 
 
 def _merge_marks(marks: list[Mark], line_h: float) -> list[Mark]:

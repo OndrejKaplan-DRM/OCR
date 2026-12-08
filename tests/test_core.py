@@ -152,3 +152,24 @@ def test_vote_micro_and_decimal_comma():
     assert c == "," and st == M.UNSURE
     c, st, _ = vote.decide(_tok("—"), _tok("–"))
     assert c == "–" and st == M.VOTED
+
+
+def test_vote_keeps_date_space_after_dot_but_not_after_decimal_comma():
+    """„20. 4. 2025“: mezera za tečkou, kterou viděl jen jeden motor, zůstane, když je v obraze (2026-12-09: dřív se
+    mazala vždy a z data bylo „20.4.2025“); „39, 90“ s desetinnou čárkou se slije vždy (D-012)."""
+    def chars(s, gap_after_sep):
+        out, x = [], 0
+        for c in s:
+            if c == " ":
+                out.append(M.Char(" ", (x, 0, x, 30), M.VOTED))
+                x += gap_after_sep
+                continue
+            out.append(M.Char(c, (x, 0, x + 18, 30)))
+            x += 20
+        return out
+    d = chars("20. 4", 12)
+    vote._spaces_from_image(d, 20)
+    assert "".join(c.c for c in d) == "20. 4"
+    n = chars("39, 90", 12)
+    vote._spaces_from_image(n, 20)
+    assert "".join(c.c for c in n) == "39,90"

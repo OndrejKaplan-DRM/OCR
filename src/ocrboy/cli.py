@@ -134,34 +134,83 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _process(src: str, out_json: str, pages) -> int:
-    """Běh pro okno: průběh jako řádky JSON na stdout; model dokumentu a upravené obrazy stran do složky vedle out_json."""
+    """Běh pro okno: průběh jako řádky JSON na stdout (a do prubeh.jsonl pro přehrání), model dokumentu a obrazy stran
+    do složky vedle out_json. Obrazy v průběhu: původní stránka (zmenšená), upravená stránka, mapa detektoru."""
+    import threading
+
     import numpy as np
     from PIL import Image
 
     from .core import load, pipeline
     from .core import model as M
     folder = os.path.dirname(os.path.abspath(out_json))
-    def say(**kw):
-        print(json.dumps(kw, ensure_ascii=False), flush=True)
+    log = open(os.path.join(folder, "prubeh.jsonl"), "w", encoding="utf-8")
+    lock = threading.Lock()
+    t0 = time.perf_counter()
+    cur = {"strana": 0}
+
+    def say(krok, **kw):
+        kw = {k: v for k, v in kw.items() if not isinstance(v, np.ndarray)} | _images(krok, kw, folder, cur["strana"])
+        msg = json.dumps(dict(krok=krok, t=round(time.perf_counter() - t0, 3), strana=cur["strana"], **kw),
+                         ensure_ascii=False, default=float)
+        with lock:
+            print(msg, flush=True)
+            log.write(msg + "\n")
     try:
-        say(krok="motory")
+        say("motory")
         eng = pipeline.Engines()
         sources = load.load(src, pages)
         doc = M.Document(src, engines=eng.info())
+        say("nacteno", stran=len(sources), soubor=os.path.basename(src), velikost=os.path.getsize(src))
         for k, s in enumerate(sources):
-            say(krok="strana", strana=k + 1, stran=len(sources))
-            page, p = pipeline.run_page(s, eng)
+            cur["strana"] = k + 1
+            say("strana", stran=len(sources))
+            page, p = pipeline.run_page(s, eng, say)
             doc.pages.append(page)
             Image.fromarray(np.ascontiguousarray(p.rgb)).save(os.path.join(folder, f"strana_{k + 1}.png"))
+            part = os.path.join(folder, f"strana_{k + 1}.json")
+            with open(part, "w", encoding="utf-8") as f:
+                json.dump(M.Document(src, [page], doc.engines).to_dict(), f, ensure_ascii=False)
+            say("strana_hotova", stran=len(sources), model=part, obraz=os.path.join(folder, f"strana_{k + 1}.png"),
+                cas=sum(page.times.values()), ke_kontrole=page.stats.get("slov_ke_kontrole", 0))
         eng.close()
         with open(out_json + ".part", "w", encoding="utf-8") as f:
             json.dump(doc.to_dict(), f, ensure_ascii=False)
         os.replace(out_json + ".part", out_json)
-        say(krok="hotovo", stran=len(doc.pages))
+        say("hotovo", stran=len(doc.pages))
         return 0
     except Exception as e:
-        say(krok="chyba", zprava=str(e))
+        say("chyba", zprava=str(e))
         return 1
+    finally:
+        log.close()
+
+
+def _images(krok: str, kw: dict, folder: str, page: int) -> dict:
+    """Obrazy z průběhu → soubory (okno je čte z disku): původní stránka zmenšená na 1600 bodů, upravená stránka JPEG,
+    mapa detektoru jako šedý PNG. Vrátí cesty a rozměry pro JSON."""
+    import cv2
+    import numpy as np
+    out: dict = {}
+    if krok == "puvodni" and isinstance(kw.get("obraz"), np.ndarray):
+        im = kw["obraz"]
+        k = min(1.0, 1600 / max(im.shape[:2]))
+        small = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else im
+        path = os.path.join(folder, f"puvodni_{page}.jpg")
+        cv2.imwrite(path, cv2.cvtColor(np.ascontiguousarray(small), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 85])
+        out = {"obraz": path, "w": int(im.shape[1]), "h": int(im.shape[0]), "meritko": k}
+    elif krok == "upraveno" and isinstance(kw.get("obraz"), np.ndarray):
+        im = kw["obraz"]
+        path = os.path.join(folder, f"nahled_{page}.jpg")
+        cv2.imwrite(path, cv2.cvtColor(np.ascontiguousarray(im), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 88])
+        out = {"obraz": path, "w": int(im.shape[1]), "h": int(im.shape[0])}
+    elif krok == "mapa" and isinstance(kw.get("mapa"), np.ndarray):
+        path = os.path.join(folder, f"mapa_{page}.png")
+        cv2.imwrite(path, np.clip(kw["mapa"] * 255, 0, 255).astype(np.uint8))
+        out = {"obraz": path}
+    if "rohy" in kw and kw["rohy"] is not None:
+        out["rohy"] = [[round(float(x), 1), round(float(y), 1)] for x, y in kw["rohy"]]
+    return out
 
 
 if __name__ == "__main__":

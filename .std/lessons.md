@@ -8,3 +8,10 @@ Max 40 řádků. Formát: `- [rozsah] pravidlo. (důkaz, datum)`.
 - [OSD Tesseractu] Otočení o 180° s jistotou nad prahem bylo na vybledlé stránce špatně; otočení přijmout jen po zkoušce čtením. Zkušební pás řezat v mezerách mezi řádky, jinak zamítne i správné narovnání sklonu. (tabulka/serif/vybledle −4,9 % → 99,4 %; sklon 6° zamítnut, 2026-12-08)
 - [měření OCR párováním řádků] Krátký řádek pravdy („1“, „12“) najde částečné zarovnání uvnitř delšího slova a započítá falešné chyby; nejdřív hledat celé slovo. (tabulky 91,9 → 99,9 % beze změny OCR, 2026-12-08)
 - [hlasování a čísla] Mezera nebo čárka, kterou vidí jen jeden motor, je v čísle tichá chyba: rozhodovat podle tvaru čísla (tisíce = 1–3 číslice, mezera, 3 číslice; za desetinnou čárkou mezera nikdy). (výplatní páska 18 → 8 slov ke kontrole, „39, 90“ v neproporcionálním písmu, 2026-12-08)
+
+- **Obdélníky znaků a slov od motorů nejsou geometrie** (2026-12-08, Ondřejova výplatnice): Tesseract u nuly vrátil obdélník
+  jen kolem otvoru. Účaří, výšku písma a polohu slov měřit ze spojitých tahů v obraze řádku (`core/typo.py`).
+- **Barva inkoustu = barevnost max−min, ne sytost HSV** (2026-12-08, notářský zápis): tmavý namodralý text má S > 70.
+  Razítko od zabarveného textu odliší sousedství s tmavými tahy a barevnost tmavých bodů, ne podíl barevných bodů.
+- **Malá změna obrazu překlopí hraniční pravidlo hlasování** (2026-12-09): mezera za tečkou v datu závisela na tom, jestli ji
+  viděly oba motory. Při regresi v měření nejdřív porovnat výstup starého a nového kódu řádek po řádku (git worktree), ne hádat.

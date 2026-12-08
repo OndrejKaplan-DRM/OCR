@@ -4,7 +4,15 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **Ondřejova zkouška 0.1.0 na T460** (zip z Releases): co vidí ve výstupu vpravo, co chybí, jak rychlé to je. Neptat se na čísla.
+- [ ] **Ondřejova zkouška 0.2.0 na T460** (zip z Releases): výstup jako zdroj, průchod naživo, lupa, vodítka. Neptat se na čísla.
+- [ ] **Pravda pro skutečné dokumenty** (`OCR-testdata/pravda/`) a `tests/bench_real.py`; začít výplatními páskami.
+- [ ] Notářská výplň „- - - -“ za textem: rozpoznat jako přerušovanou linku a ve výstupu ji kreslit (teď se ztrácí).
+- [ ] Zvýrazňovač: poznat žlutou plochu pod slovem a ve výstupu ji ukázat jako zvýraznění (teď se jen nebere jako razítko).
+- [ ] Sazba: patkové písmo zdroje poznat (patky na tazích) a kreslit patkovým; kurzíva; číslo vpravo zarovnané v buňce, když
+      sloupec nemá ≥ 3 řádky pro vodítko.
+- [ ] Kontrolní součty: rozdíl (11 285 − 2 128 = 9 157), DPH (21 % ze základu), součin (hodiny × sazba); řádek „Celkem“, který
+      nesedí, označit. Diakritika: počet háčků a čárek z obrazu proti textu (další kontrola bez čtení písmen).
+- [ ] Průchod naživo: volba rychlosti přehrání v okně (teď jen nastavení), krokování po událostech.
 - [ ] Tiché chyby, které hlasování nevidí, protože se oba motory spletou stejně (měření 2): velká/malá písmena v neproporcionálním
       písmu („obálky c4“), ztracený první znak buňky („výrazňovač“), × čtené jako x. Nápady: třetí hlas jen pro sporná slova
       (Tesseract ve dvou měřítkách, OnnxTR parseq), kontrola velkého písmena na začátku buňky/věty, výřez buňky s větším okrajem.
@@ -29,5 +37,7 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Hotovo
 
+- [x] 0.2.0 (2026-12-09): výstup sázený jako zdroj, průchod naživo a přehrání, lupa/pravítka/mřížka/vodítka, kontrolní součty,
+      opravy razítek a mezer v datu; soukromé repo se zkušebními dokumenty.
 - [x] E0 (2026-12-08): repo, zadání, research, plán; generátor a měření; jádro se dvěma motory, hlasováním a kontrolami; rozvržení;
       DOCX/XLSX/TXT/MD/JSON; příkazová řádka; okno se zdrojem a výstupem, ověřováním a exportem; sestavení pro Windows v CI.

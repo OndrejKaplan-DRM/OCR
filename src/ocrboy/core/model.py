@@ -36,6 +36,7 @@ class Word:
     conf: float = 1.0
     bold: bool = False
     italic: bool = False
+    note: str = ""        # výsledek kontroly bez čtení písmen („součet ✓“, „IČO ✗“ …)
 
     @property
     def unsure(self) -> bool:
@@ -48,7 +49,10 @@ class Line:
     words: list[Word] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)   # "chybi" (méně znaků než v obraze), "navic", "jen_a", "jen_b"
     ink: int = 0              # odhad počtu znaků z obrazu (bez rozpoznávání)
-    size: float = 0.0         # výška písma v bodech (odhad)
+    size: float = 0.0         # výška písma v bodech (z třídy velikosti stránky, po půl bodech)
+    base: int = 0             # účaří (y v obraze upravené stránky)
+    xh: float = 0.0           # výška malých písmen v obrazových bodech (třída velikosti stránky)
+    anchor: str = ""          # l / r / c: ke které straně řádek ve výstupu přikotvit (vodítko zarovnání)
 
     @property
     def text(self) -> str:
@@ -113,6 +117,11 @@ class Page:
     prep: dict = field(default_factory=dict)            # co předúprava udělala (otočení, sklon, fotka, zvětšení)
     stats: dict = field(default_factory=dict)
     times: dict = field(default_factory=dict)
+    guides: list = field(default_factory=list)          # svislá vodítka zarovnání [{x, k: l/r/c, n, y0, y1}]
+    checks: list = field(default_factory=list)          # kontroly bez čtení písmen [{druh, ok, text, slova}]
+    typo: dict = field(default_factory=dict)            # třídy velikostí písma, poměr malých písmen a verzálek
+    marks: list = field(default_factory=list)           # razítka, podpisy, čárové kódy [{box, role}]
+    rules: list = field(default_factory=list)           # linky nalezené v obraze [x0, y0, x1, y1] (tabulky, oddělovače)
 
     def words(self):
         for ln in self.lines:
@@ -170,13 +179,16 @@ def from_dict(d: dict) -> Document:
     def line(x):
         words = [Word(w["text"], box(w["box"]), [Char(c["c"], box(c["box"]), c["state"], [tuple(a) for a in c["alts"]],
                                                        c.get("ab", ""), c.get("drop", ""))
-                                                  for c in w["chars"]], w["conf"], w["bold"], w["italic"])
+                                                  for c in w["chars"]], w["conf"], w["bold"], w["italic"],
+                      w.get("note", ""))
                  for w in x["words"]]
-        return Line(box(x["box"]), words, x["flags"], x["ink"], x["size"])
+        return Line(box(x["box"]), words, x["flags"], x["ink"], x["size"], x.get("base", 0), x.get("xh", 0.0),
+                    x.get("anchor", ""))
     doc = Document(d["source"], engines=d.get("engines", {}), schema=d.get("schema", SCHEMA))
     for p in d["pages"]:
         page = Page(p["index"], p["width"], p["height"], p["dpi"], flags=p["flags"], prep=p["prep"], stats=p["stats"],
-                    times=p["times"])
+                    times=p["times"], guides=p.get("guides", []), checks=p.get("checks", []), typo=p.get("typo", {}),
+                    marks=p.get("marks", []), rules=p.get("rules", []))
         page.lines = [line(x) for x in p["lines"]]
         for b in p["blocks"]:
             cells = [Cell(c["r"], c["c"], box(c["box"]), c["rs"], c["cs"], [line(x) for x in c["lines"]]) for c in b["cells"]]
