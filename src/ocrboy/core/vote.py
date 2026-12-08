@@ -1,0 +1,329 @@
+"""Zarovnání dvou čtení téhož řádku a hlasování po znacích.
+
+Motor A (Tesseract) a motor B (PP-OCRv5) čtou **stejný výřez**. Zarovnání je Levenshtein s cenou podle podobnosti
+tvarů (0/O, 1/l/I, ď/d'…) a polohy v řádku. Pak pro každou pozici:
+- shoda → OK;
+- neshoda → hlasuje se součtem důkazů: pravděpodobnost znaku u motoru, který ho přečetl, + podpora od druhého motoru
+  (jeho varianty), vážené spolehlivostí motoru pro třídu znaku (`WEIGHTS`, z měření). Výrazná výhra = VOTED, jinak UNSURE;
+- znak jen u jednoho motoru → mezera se rozhodne podle mezery v obraze, ostatní je nejisté (ONE).
+Na konec slovník (Tesseract `IsValidWord`): u slova s nejistými písmeny se zkusí varianty; právě jedna platná = rozhodnuto.
+Číslice se slovníkem ani vahou nerozhodují nikdy – neshoda v číslu zůstane nejistá (tiché chyby v číslech jsou nejdražší)."""
+from __future__ import annotations
+
+import itertools
+import unicodedata
+from dataclasses import dataclass, field
+
+from . import model as M
+
+# spolehlivost motorů po třídách znaků (A = Tesseract, B = PP-OCRv5); první odhad z ručních zkoušek 2026-12-08,
+# kalibrace z měření: tests/bench.py --kalibrace
+WEIGHTS = {
+    "cz": (1.0, 0.55),       # písmena s háčkem a čárkou: Tesseract má českou jazykovou vrstvu, PP plete ď → d'
+    "sym": (0.55, 1.0),      # ° ± § € µ × – … : Tesseract je čte jako % + $
+    "letter": (1.0, 0.9),
+    "digit": (1.0, 1.0),
+    "punct": (0.9, 0.9),
+    "space": (1.0, 1.0),
+}
+WIN = 0.35                    # potřebný náskok vítěze (součet vážených důkazů)
+CONFUSABLE = [set(s) for s in ("0OoQD", "1lI|!í", "5S", "8B", "2Z", "6G", "rn", "cCeé", "uúů", "vy", ",.;:", "-–—",
+                               "'’`´", "\"„“”", "°º%", "+±", "§$", "µu")]
+
+
+def cls(c: str) -> str:
+    if c == " ":
+        return "space"
+    if c.isdigit():
+        return "digit"
+    if c.isalpha():
+        return "cz" if unicodedata.decomposition(c) else "letter"
+    if c in "°±§€µ×–—…²³½¼¾™©®→↑↓€£":
+        return "sym"
+    return "punct"
+
+
+def base(c: str) -> str:
+    return unicodedata.normalize("NFD", c)[0].lower() if c else c
+
+
+def sub_cost(a: str, b: str) -> float:
+    if a == b:
+        return 0.0
+    if base(a) == base(b) or any(a in s and b in s for s in CONFUSABLE):
+        return 0.4
+    return 1.0
+
+
+@dataclass
+class Tok:
+    c: str
+    p: float
+    box: tuple[int, int, int, int] | None       # v bodech výřezu (u B jen vodorovně, svisle celý výřez)
+    alts: list[tuple[str, float]] = field(default_factory=list)
+    word_bold: bool = False
+    word_italic: bool = False
+
+
+def tokens_a(words) -> list[Tok]:
+    out: list[Tok] = []
+    for i, w in enumerate(words):
+        if i:
+            gap = (words[i - 1].box[2], w.box[1], w.box[0], w.box[3])
+            out.append(Tok(" ", 1.0, gap))
+        for ch in w.chars:
+            out.append(Tok(ch.c, ch.p, ch.box, ch.alts, w.bold, w.italic))
+    return out
+
+
+CARON = {"d": "ď", "t": "ť", "D": "Ď", "T": "Ť", "l": "ľ", "L": "Ľ"}
+
+
+def tokens_b(read, height: int) -> list[Tok]:
+    """Znaky motoru B. PP-OCRv5 čte háček u ď, ť (v patkovém písmu vypadá jako apostrof) jako „d'“: spojí se zpět."""
+    out: list[Tok] = []
+    chars = read.chars
+    i = 0
+    while i < len(chars):
+        ch = chars[i]
+        nxt = chars[i + 1] if i + 1 < len(chars) else None
+        after = chars[i + 2] if i + 2 < len(chars) else None
+        if ch.c in CARON and nxt is not None and nxt.c in "'’`´" and after is not None and after.c.isalpha():
+            out.append(Tok(CARON[ch.c], min(ch.p, nxt.p) * 0.9, (int(ch.x0), 0, int(nxt.x1), height),
+                           [(ch.c + nxt.c, ch.p)]))
+            i += 2
+            continue
+        out.append(Tok(ch.c, ch.p, (int(ch.x0), 0, int(ch.x1), height), ch.alts))
+        i += 1
+    # mezery na začátku a na konci nic neznamenají
+    while out and out[0].c == " ":
+        out.pop(0)
+    while out and out[-1].c == " ":
+        out.pop()
+    return out
+
+
+def align(a: list[Tok], b: list[Tok], cw: float) -> list[tuple[Tok | None, Tok | None]]:
+    """Levenshtein s cenou podobnosti a vzdálenosti v řádku (cw = šířka znaku)."""
+    n, m = len(a), len(b)
+    INF = 1e9
+    d = [[INF] * (m + 1) for _ in range(n + 1)]
+    bt = [[0] * (m + 1) for _ in range(n + 1)]
+    d[0][0] = 0.0
+    gap_a = [0.5 if t.c == " " else 0.8 for t in a]
+    gap_b = [0.5 if t.c == " " else 0.8 for t in b]
+    for i in range(n + 1):
+        for j in range(m + 1):
+            if i == 0 and j == 0:
+                continue
+            best, how = INF, 0
+            if i and j:
+                ta, tb = a[i - 1], b[j - 1]
+                cost = sub_cost(ta.c, tb.c)
+                if ta.box and tb.box:
+                    dx = abs((ta.box[0] + ta.box[2]) / 2 - (tb.box[0] + tb.box[2]) / 2)
+                    if dx > 2.5 * cw:
+                        cost += 0.6
+                v = d[i - 1][j - 1] + cost
+                if v < best:
+                    best, how = v, 1
+            if i:
+                v = d[i - 1][j] + gap_a[i - 1]
+                if v < best:
+                    best, how = v, 2
+            if j:
+                v = d[i][j - 1] + gap_b[j - 1]
+                if v < best:
+                    best, how = v, 3
+            d[i][j], bt[i][j] = best, how
+    out = []
+    i, j = n, m
+    while i or j:
+        how = bt[i][j]
+        if how == 1:
+            out.append((a[i - 1], b[j - 1]))
+            i, j = i - 1, j - 1
+        elif how == 2:
+            out.append((a[i - 1], None))
+            i -= 1
+        else:
+            out.append((None, b[j - 1]))
+            j -= 1
+    out.reverse()
+    return out
+
+
+def support(t: Tok | None, c: str) -> float:
+    if t is None:
+        return 0.0
+    if t.c == c:
+        return t.p
+    return max((p for s, p in t.alts if s == c), default=0.0)
+
+
+_PAIRS: dict | None = None
+
+
+def pairs() -> dict:
+    """Naučené dvojice neshod „A|B“ → {pravý znak: počet} z měření (data/pairs.json, tests/bench.py --kalibrace)."""
+    global _PAIRS
+    if _PAIRS is None:
+        import json
+        import os
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "pairs.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                _PAIRS = json.load(f)
+        except OSError:
+            _PAIRS = {}
+    return _PAIRS
+
+
+PAIR_MIN, PAIR_SHARE = 12, 0.97     # dvojice viděná aspoň 12× a s jedním výsledkem v ≥ 97 % případů
+
+
+def decide(ta: Tok | None, tb: Tok | None) -> tuple[str, str, list[tuple[str, float]]]:
+    """→ (znak, stav, varianty). Prázdný znak = vynechat."""
+    ca, cb = (ta.c if ta else "∅"), (tb.c if tb else "∅")
+    if ca != cb and cls(ca) != "digit" and cls(cb) != "digit" and " " not in (ca, cb):
+        seen = pairs().get(f"{ca}|{cb}")
+        if seen:
+            n = sum(seen.values())
+            best, k = max(seen.items(), key=lambda kv: kv[1])
+            if n >= PAIR_MIN and k / n >= PAIR_SHARE and best in (ca, cb):
+                other = cb if best == ca else ca
+                return ("" if best == "∅" else best), M.VOTED, [(other, round(1 - k / n, 3))]
+    cands = {t.c for t in (ta, tb) if t is not None}
+    scores = {}
+    for c in cands:
+        wa, wb = WEIGHTS[cls(c)]
+        scores[c] = wa * support(ta, c) + wb * support(tb, c)
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    win, sw = ranked[0]
+    alts = [(c, round(s, 3)) for c, s in ranked[1:]]
+    if ta is not None and tb is not None:
+        if ta.c == tb.c:
+            return ta.c, M.OK, ta.alts[:2]
+        lose = ranked[1][1] if len(ranked) > 1 else 0.0
+        digit = cls(ta.c) == "digit" or cls(tb.c) == "digit"
+        if not digit and sw - lose >= WIN and support(ta, win) > 0 and support(tb, win) > 0:
+            return win, M.VOTED, alts
+        return win, M.UNSURE, alts
+    if ta is None and tb is not None and tb.c != " ":
+        return "", M.ONE, [("+" + tb.c, round(tb.p, 3))]    # znak jen u B: nevkládat, označit souseda
+    t = ta or tb
+    return t.c, M.ONE, alts
+
+
+def merge_line(words_a, read_b, height: int, valid_word=None) -> list[M.Word]:
+    """Slova jednoho řádku (souřadnice ve výřezu) z obou čtení."""
+    a = tokens_a(words_a)
+    b = tokens_b(read_b, height) if read_b is not None else []
+    widths = [t.box[2] - t.box[0] for t in a if t.c != " " and t.box]
+    cw = sorted(widths)[len(widths) // 2] if widths else height * 0.5
+    pairs_ = align(a, b, cw) if b else [(t, None) for t in a]
+    chars: list[M.Char] = []
+    style: list[tuple[bool, bool]] = []
+    pending: list[tuple[str, float]] = []           # znak navíc u B před mezerou: označí se následující znak
+    dropped = ""
+    for ta, tb in pairs_:
+        c, state, alts = decide(ta, tb) if b else (ta.c, M.ONE, ta.alts)
+        if c == " " and state == M.ONE:
+            state = M.VOTED                      # mezeru vidí jen jeden motor: rozhodne mezera v obraze (níže)
+        if state == M.ONE and tb is None and ta is not None and ta.c in ".,":
+            state = M.UNSURE
+        if not c:
+            if tb is not None and ta is None:
+                dropped += tb.c
+            if state == M.ONE:                              # B viděl znak navíc: soused je ke kontrole
+                if chars and chars[-1].c != " ":
+                    chars[-1].state = M.UNSURE if chars[-1].state in (M.OK, M.VOTED) else chars[-1].state
+                    chars[-1].alts = chars[-1].alts + alts
+                else:
+                    pending += alts
+            continue
+        box = ta.box if ta is not None and ta.box else (tb.box if tb is not None else (0, 0, 0, height))
+        if pending and c != " ":
+            state, alts, pending = (M.UNSURE if state in (M.OK, M.VOTED) else state), alts + pending, []
+        ch = M.Char(c, tuple(int(v) for v in box), state, alts)
+        ca, cb = (ta.c if ta else "∅"), (tb.c if tb else "∅")
+        if ca != cb:
+            ch.ab = f"{ca}|{cb}"
+        if dropped and c != " ":
+            ch.drop, dropped = dropped, ""
+        chars.append(ch)
+        style.append((ta.word_bold, ta.word_italic) if ta is not None else (False, False))
+    _spaces_from_image(chars, cw)
+    words = _words(chars, style)
+    if valid_word is not None:
+        for w in words:
+            _dictionary(w, valid_word)
+    return words
+
+
+def _spaces_from_image(chars: list[M.Char], cw: float) -> None:
+    """Mezera navržená jen jedním motorem: platí, když je mezi sousedními znaky v obraze mezera aspoň 0,3 šířky znaku."""
+    for i, ch in enumerate(chars):
+        if ch.c != " " or ch.state != M.VOTED or not (0 < i < len(chars) - 1):
+            continue
+        left, right = chars[i - 1].box, chars[i + 1].box
+        gap = right[0] - left[2]
+        if gap < 0.3 * cw:
+            ch.c = ""
+    chars[:] = [c for c in chars if c.c]
+
+
+def _words(chars: list[M.Char], style) -> list[M.Word]:
+    words: list[M.Word] = []
+    cur: list[M.Char] = []
+    st: list[tuple[bool, bool]] = []
+    for ch, s in zip(chars + [M.Char(" ", (0, 0, 0, 0))], style + [(False, False)]):
+        if ch.c == " ":
+            if cur:
+                box = (min(c.box[0] for c in cur), min(c.box[1] for c in cur), max(c.box[2] for c in cur),
+                       max(c.box[3] for c in cur))
+                bold = sum(1 for b, _ in st if b) > len(st) / 2
+                ital = sum(1 for _, i in st if i) > len(st) / 2
+                words.append(M.Word("".join(c.c for c in cur), box, cur, 1.0, bold, ital))
+            cur, st = [], []
+        else:
+            cur.append(ch)
+            st.append(s)
+    return words
+
+
+def _dictionary(w: M.Word, valid) -> None:
+    """Slovo s nejistými písmeny: zkusí varianty (nejvýš 16 kombinací); právě jedna ve slovníku = rozhodnuto."""
+    idx = [i for i, ch in enumerate(w.chars) if ch.state in (M.UNSURE, M.ONE)]
+    if not idx or len(idx) > 3 or any(cls(w.chars[i].c) == "digit" for i in idx):
+        return
+    core = [i for i, ch in enumerate(w.chars) if ch.c.isalpha()]
+    if not core:
+        return
+    lo, hi = core[0], core[-1] + 1                     # slovo bez interpunkce na krajích
+    if any(i < lo or i >= hi for i in idx):
+        return
+    opts = []
+    for i in range(lo, hi):
+        ch = w.chars[i]
+        if i in idx:
+            o = [ch.c] + [c for c, _ in ch.alts if c and (c.isalpha() or c == "")]
+            opts.append(list(dict.fromkeys(o))[:4])
+        else:
+            opts.append([ch.c])
+    found = set()
+    for combo in itertools.islice(itertools.product(*opts), 16):
+        cand = "".join(combo)
+        if cand and (valid(cand) or valid(cand.lower())):
+            found.add(combo)
+    if len(found) == 1:
+        combo = next(iter(found))
+        for k, i in enumerate(range(lo, hi)):
+            ch = w.chars[i]
+            if i in idx:
+                if combo[k] != ch.c:
+                    ch.alts = [(ch.c, 0.0)] + [a for a in ch.alts if a[0] != combo[k]]
+                    ch.c = combo[k]
+                ch.state = M.VOTED
+        w.chars = [c for c in w.chars if c.c]
+        w.text = "".join(c.c for c in w.chars)

@@ -1,0 +1,11 @@
+# Běhové závislosti OCR-boy (Python 3.12, Windows x64 / Linux). Verze zamčené pro opakovatelné sestavení.
+PySide6-Essentials==6.12.1
+pymupdf==1.28.2
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+tesserocr==2.13.0
+onnxruntime==1.29.0
+Pillow==13.0.0
+python-docx==1.2.0
+openpyxl==3.1.5
+PyYAML==6.0.3

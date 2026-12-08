@@ -1,0 +1,21 @@
+{
+  "about": "Manifest použitých děl (standard I1): co, autor, licence SPDX, zdroj, úpravy.",
+  "items": [
+    {"path": "models/tessdata/ces.traineddata, eng.traineddata", "what": "Tesseract tessdata_best 4.1.0", "author": "Tesseract OCR contributors", "license": "Apache-2.0", "source": "https://github.com/tesseract-ocr/tessdata_best", "modified": "ne"},
+    {"path": "models/tessdata/osd.traineddata", "what": "Tesseract OSD (otočení stránky)", "author": "Tesseract OCR contributors", "license": "Apache-2.0", "source": "https://github.com/tesseract-ocr/tessdata", "modified": "ne"},
+    {"path": "models/paddle/latin_rec.*", "what": "PP-OCRv5 latin mobile rec (ONNX)", "author": "PaddlePaddle", "license": "Apache-2.0", "source": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx", "modified": "ne"},
+    {"path": "models/paddle/det_mobile.*", "what": "PP-OCRv5 mobile det (ONNX)", "author": "PaddlePaddle", "license": "Apache-2.0", "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx", "modified": "ne"},
+    {"path": "src/ocrboy/data/ces_words.txt.gz", "what": "slovník češtiny vytažený z ces.traineddata", "author": "Tesseract OCR contributors", "license": "Apache-2.0", "source": "https://github.com/tesseract-ocr/tessdata_best", "modified": "combine_tessdata -u + dawg2wordlist"},
+    {"path": "src/ocrboy/core/photo.py", "what": "narovnání fotky listu", "author": "Kristína (Claude) pro Ondřeje Kaplana, z PDF-boy", "license": "AGPL-3.0-or-later", "source": "https://github.com/OndrejKaplan-DRM/PDF-boy", "modified": "převzato beze změny logiky"},
+    {"path": "pip:tesserocr", "what": "tesserocr (vazba na Tesseract 5.5, wheel s knihovnou)", "author": "Fayez Zouheiry a přispěvatelé", "license": "MIT", "source": "https://github.com/sirfz/tesserocr"},
+    {"path": "pip:pymupdf", "what": "PyMuPDF 1.28.2", "author": "Artifex", "license": "AGPL-3.0-only", "source": "https://github.com/pymupdf/PyMuPDF"},
+    {"path": "pip:PySide6-Essentials", "what": "Qt for Python", "author": "The Qt Company", "license": "LGPL-3.0-only", "source": "https://www.qt.io/qt-for-python"},
+    {"path": "pip:opencv-python-headless", "what": "OpenCV", "author": "OpenCV team", "license": "Apache-2.0", "source": "https://opencv.org/"},
+    {"path": "pip:onnxruntime", "what": "ONNX Runtime", "author": "Microsoft", "license": "MIT", "source": "https://onnxruntime.ai/"},
+    {"path": "pip:numpy", "what": "NumPy", "author": "NumPy developers", "license": "BSD-3-Clause", "source": "https://numpy.org/"},
+    {"path": "pip:Pillow", "what": "Pillow", "author": "Jeffrey A. Clark a přispěvatelé", "license": "MIT-CMU", "source": "https://python-pillow.org/"},
+    {"path": "pip:python-docx", "what": "python-docx", "author": "Steve Canny", "license": "MIT", "source": "https://github.com/python-openxml/python-docx"},
+    {"path": "pip:openpyxl", "what": "openpyxl", "author": "Eric Gazoni, Charlie Clark", "license": "MIT", "source": "https://openpyxl.readthedocs.io/"},
+    {"path": "pip:PyYAML", "what": "PyYAML", "author": "Kirill Simonov, Ingy döt Net", "license": "MIT", "source": "https://pyyaml.org/"}
+  ]
+}

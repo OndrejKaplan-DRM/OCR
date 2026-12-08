@@ -1,0 +1,46 @@
+{
+  "name": "OCR-boy",
+  "id": "ocr",
+  "stage": "S1",
+  "author": "Ondřej Kaplan (zadání a zkoušení), Kristína (Claude) – kód",
+  "repo": "https://github.com/OndrejKaplan-DRM/OCR",
+  "distribution": "private",
+  "ai": {
+    "tools": [
+      "Claude (claude.ai, cloudová sešna)"
+    ],
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "tokens": "neznámé"
+  },
+  "env": {
+    "python": "3.12 (cíl), 3.13 (vývoj)",
+    "os": "Windows 10/11 x64 (cíl), Linux (vývoj a testy)",
+    "deps": "requirements.txt"
+  },
+  "profiles": {
+    "T460": {
+      "cpu": "i5-6200U",
+      "ram_gb": 8,
+      "display": "1920x1080 při 125 %",
+      "note": "cílový stroj"
+    }
+  },
+  "budgets": {
+    "page_s": 10,
+    "note": "OCR jedné strany na T460 do 10 s; tichá chybovost <= 0,1 %"
+  },
+  "std": {
+    "stage": "S1",
+    "type": "tool",
+    "std_version": "1.3.0",
+    "src_dirs": [
+      "src"
+    ],
+    "changelog": "CHANGELOG.md"
+  },
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "description": "Přenosné OCR pro Windows se dvěma nezávislými motory, kontrolou jistoty a výstupem do DOCX/XLSX (Python + Qt)."
+}
