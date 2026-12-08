@@ -63,7 +63,7 @@ def line_metrics(gray: np.ndarray, box, text: str):
     h = y1 - y0
     if h < 6 or x1 - x0 < 2:
         return None
-    pad = int(0.4 * h) + 2
+    pad = int(0.6 * h) + 3                       # obdélník od motoru bývá menší než znak (u nuly 65 % výšky)
     ya, yb = max(0, y0 - pad), min(gray.shape[0], y1 + pad)
     xa, xb = max(0, x0 - pad), min(gray.shape[1], x1 + pad)
     crop = gray[ya:yb, xa:xb]

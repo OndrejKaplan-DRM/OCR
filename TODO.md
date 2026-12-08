@@ -13,6 +13,7 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 - [ ] Kontrolní součty: rozdíl (11 285 − 2 128 = 9 157), DPH (21 % ze základu), součin (hodiny × sazba); řádek „Celkem“, který
       nesedí, označit. Diakritika: počet háčků a čárek z obrazu proti textu (další kontrola bez čtení písmen).
 - [ ] Průchod naživo: volba rychlosti přehrání v okně (teď jen nastavení), krokování po událostech.
+- [ ] Sazba: notář strana 2 má 10 drobných překryvů slov (hustý odstavec, čárky a pomlčky); řádky dvou sloupců, které rozvržení slilo do jednoho, kreslit po kusech (teď jen vlastní účaří slova).
 - [ ] Tiché chyby, které hlasování nevidí, protože se oba motory spletou stejně (měření 2): velká/malá písmena v neproporcionálním
       písmu („obálky c4“), ztracený první znak buňky („výrazňovač“), × čtené jako x. Nápady: třetí hlas jen pro sporná slova
       (Tesseract ve dvou měřítkách, OnnxTR parseq), kontrola velkého písmena na začátku buňky/věty, výřez buňky s větším okrajem.

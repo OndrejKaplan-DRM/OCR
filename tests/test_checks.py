@@ -75,7 +75,9 @@ def test_line_metrics_round_glyphs_and_classes():
     ys = np.flatnonzero((g[:, 20:600] < 128).any(axis=1))
     m_text = typo.line_metrics(g, (20, int(ys.min()), 600, int(ys.max()) + 1), "Čerpání dovolené mzda")
     xs = np.flatnonzero((g[:, 690:760] < 128).any(axis=0)) + 690
-    hole = (int(xs.min()) + 8, int(ys.min()) + 12, int(xs.max()) - 8, int(ys.max()) - 12)      # jen otvor nuly
+    zy = np.flatnonzero((g[:, 690:760] < 128).any(axis=1))
+    zh, zw = int(zy.max() - zy.min()), int(xs.max() - xs.min())
+    hole = (int(xs.min()) + zw // 3, int(zy.min()) + zh // 6, int(xs.max()) - zw // 3, int(zy.max()) - zh // 6)  # otvor nuly
     m_zero = typo.line_metrics(g, hole, "0")
     assert m_text and m_zero
     assert abs(m_text[0] - m_zero[0]) <= 2                             # stejné účaří

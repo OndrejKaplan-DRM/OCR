@@ -19,6 +19,7 @@ K_PAGE = (0.72, 1.20)              # šíře písma stránky proti našemu písm
 K_RUN = 0.07                       # úsek smí od šíře stránky odbočit jen o ±7 % (jemně)
 K_WORD_MIN = 0.70                  # nejužší slovo při kolizi se sousedem
 RUN_GAP = 1.6                      # mezera větší než 1,6 em dělí řádek na samostatné úseky (sloupce)
+DESC = set("gjpqyýĝ,;()[]{}|")     # ocásek pod účařím: spodek slova je níž než účaří
 
 
 @dataclass
@@ -134,10 +135,14 @@ def typeset(page: M.Page, fonts: Fonts) -> list[Placed]:
                 else:
                     x = w.box[0]
                 fm = fonts.fm(px, w.bold, w.italic)
-                mine.append(Placed(w, li, x, base, px, k, ww, fm.ascent(), fm.descent()))
+                wb = w.box[3] - (0.45 * xh if any(c in DESC for c in w.text) else 0.0)
+                b = wb if abs(wb - base) > 1.2 * xh else base   # slité řádky dvou sloupců: slovo na svém účaří
+                mine.append(Placed(w, li, x, b, px, k, ww, fm.ascent(), fm.descent()))
         mine.sort(key=lambda p: p.x)
         gap = 0.6 * kp * fonts.fm(px).horizontalAdvance(" ")
         for a, b in zip(mine, mine[1:]):                         # kolize se sousedem: zúžit jen to slovo
+            if abs(a.base - b.base) > xh:
+                continue
             room = b.x - gap - a.x
             if a.w > room and a.w > 0:
                 k2 = max(K_WORD_MIN * a.k, a.k * room / a.w)
