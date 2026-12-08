@@ -74,6 +74,9 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 2. **Pravda pro Ondřejovy dokumenty** (`OCR-testdata`, klon přes `add_repo`, nejdřív ověřit `.private == true`): přepsat
    pravdu z obrazu (skill `ocr-skeny`, krok 6), začít výplatními páskami (3 strany, čísla); napsat `tests/bench_real.py`
    (cesta z `OCR_TESTDATA`, do repa OCR jen souhrnná čísla bez názvů) a změřit tichou chybovost na skutečných dokumentech.
+   Souběžná sešna PDF-boy už měla na týchž 7 dokumentech ručně přepsanou pravdu a skript `tests/real_bench.py`
+   (OCR-boy: slova F1 93,8 %, PDF-boy 93,0 %; viz PDF-boy `docs/SYNC_OCR.md`). Pravdu po sešně smazala → převzít formát
+   a skript, pravdu přepsat znovu do `OCR-testdata/pravda/`.
 3. **Z vad skutečných dokumentů nové druhy v `tests/gen_cases.py`:** výplatní páska (husté tabulky čísel, zvýrazňovač, čárový
    kód), notářský zápis (výplň „- - -“ – teď se čte jako linka nebo se ztrácí, v TODO), sken z Adobe Scan.
 4. Pak TODO podle přínosu: tiché chyby, které vidí oba motory stejně (třetí hlas jen pro sporná slova), laboratorní tabulky,
