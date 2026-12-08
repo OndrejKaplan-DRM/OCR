@@ -287,7 +287,13 @@ def _spaces_from_image(chars: list[M.Char], cw: float) -> None:
             ch.c = ""
             continue
         if a.c.isdigit() and b.c.isdigit():
-            if gap >= 0.6 * cw:
+            left = right = 0
+            while i - 1 - left >= 0 and chars[i - 1 - left].c.isdigit():
+                left += 1
+            while i + 1 + right < len(chars) and chars[i + 1 + right].c.isdigit():
+                right += 1
+            thousands = left <= 3 and right == 3            # „2 400“, „15 987“: tvar českého oddělení tisíců
+            if gap >= 0.6 * cw or (thousands and gap >= 0.3 * cw):
                 continue
             if gap < 0.15 * cw:
                 ch.c = ""

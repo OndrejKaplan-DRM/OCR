@@ -84,7 +84,8 @@ def test_ruled_table_grid_with_merged_cell():
 
 def test_glyph_count_on_rendered_line():
     from PIL import Image, ImageDraw, ImageFont
-    f = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", 40)
+    import gen_cases as G
+    f = ImageFont.truetype(G.font_path("sans", 0), 40)
     s = "Příliš žluťoučký kůň úpěl 123"
     im = Image.new("L", (int(f.getlength(s)) + 20, 60), 255)
     ImageDraw.Draw(im).text((10, 5), s, font=f, fill=0)
@@ -128,8 +129,8 @@ def test_char_height_ignores_speckles():
     from PIL import Image, ImageDraw, ImageFont
 
     from ocrboy.core import prep
-    f = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", 40) \
-        if os.path.exists("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf") else ImageFont.load_default(40)
+    import gen_cases as G
+    f = ImageFont.truetype(G.font_path("sans", 0), 40)
     im = Image.new("L", (1600, 1200), 255)
     d = ImageDraw.Draw(im)
     for k in range(12):

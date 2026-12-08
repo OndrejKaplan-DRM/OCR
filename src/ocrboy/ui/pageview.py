@@ -144,7 +144,7 @@ class PageView(QGraphicsView):
         self.words = page_words(page)
         for li, w in self.words:
             ln = page.lines[li]
-            size = (ln.size or 10) * px_per_pt
+            size = min((ln.size or 10) * px_per_pt, (ln.box[3] - ln.box[1]) * 0.85)   # odhad z písmen nesmí přerůst řádek
             it = WordItem(w, size, family, show_voted)
             sc.addItem(it)
             self.items_by_word.append(it)

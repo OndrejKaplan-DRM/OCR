@@ -1,0 +1,10 @@
+# Lekce projektu OCR-boy
+
+Max 40 řádků. Formát: `- [rozsah] pravidlo. (důkaz, datum)`.
+
+- [OCR více motory] Dva motory různé architektury dělají chyby na jiných místech: Tesseract kazí ° ± § Ú (čte % + $ U), PP-OCRv5 kazí ď ť (d'), mezery a čárky; shoda je silný důkaz, neshoda dobré označení. (ruční zkouška a měření 1–3, 2026-12-08)
+- [PP-OCRv5 rozpoznávač] Chce těsný výřez řádku: s okrajem 30 px ztratil polovinu znaků. Vodorovný okraj nevadí, svislý ano; okraj omezit polovinou mezery k sousednímu kusu, jinak čte písmeno ze sousední buňky. (měření 3, 2026-12-08)
+- [měřítko písma ze spojitých tahů] Prostý medián výšky tahů na zrnité kopii určí tečky šumu (4 body místo 17) a stránka se nepřečte; tečky menší než desetina typické plochy tahu vyřadit. (formular/serif/kopie 0 % → 91 %, 2026-12-08)
+- [OSD Tesseractu] Otočení o 180° s jistotou nad prahem bylo na vybledlé stránce špatně; otočení přijmout jen po zkoušce čtením. Zkušební pás řezat v mezerách mezi řádky, jinak zamítne i správné narovnání sklonu. (tabulka/serif/vybledle −4,9 % → 99,4 %; sklon 6° zamítnut, 2026-12-08)
+- [měření OCR párováním řádků] Krátký řádek pravdy („1“, „12“) najde částečné zarovnání uvnitř delšího slova a započítá falešné chyby; nejdřív hledat celé slovo. (tabulky 91,9 → 99,9 % beze změny OCR, 2026-12-08)
+- [hlasování a čísla] Mezera nebo čárka, kterou vidí jen jeden motor, je v čísle tichá chyba: rozhodovat podle tvaru čísla (tisíce = 1–3 číslice, mezera, 3 číslice; za desetinnou čárkou mezera nikdy). (výplatní páska 18 → 8 slov ke kontrole, „39, 90“ v neproporcionálním písmu, 2026-12-08)
