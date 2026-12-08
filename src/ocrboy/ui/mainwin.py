@@ -26,7 +26,8 @@ file_hook = None           # testy: náhrada dialogu pro uložení (lambda návr
 def _family() -> str:
     from PySide6.QtGui import QFontDatabase
     fams = set(QFontDatabase.families())
-    return next((f for f in ("Segoe UI", "Arial", "Liberation Sans", "DejaVu Sans") if f in fams), "Sans Serif")
+    return next((f for f in ("Arial", "Liberation Sans", "Segoe UI", "DejaVu Sans") if f in fams), "Sans Serif")  # písmo
+    # dokumentů (Arial / jeho metrický dvojník), ne písmo rozhraní: výstup má vypadat jako tištěný zdroj
 
 
 class MainWindow(QMainWindow):
