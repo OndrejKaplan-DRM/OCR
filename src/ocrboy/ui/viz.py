@@ -3,7 +3,7 @@
 Události posílá proces rozpoznávání (cli `--proces`, řádky JSON; uloží je i do prubeh.jsonl):
   puvodni   původní stránka a nalezený list (rohy)      → zdroj: fotka s červeným čtyřúhelníkem
   upraveno  narovnaná stránka, kroky, sklon             → zdroj: upravený obraz, výstup: prázdný list
-  znacky    linky, razítka, políčka                     → modré linky, fialové rámečky
+  znacky    linky, razítka, políčka                     → zelenošedé linky, fialové rámečky
   mapa      mapa detektoru „kam padne zrak“             → teplá průsvitná mapa
   radky     rámečky řádků                               → šedé rámečky
   cte_a     Tesseract přečetl řádek i                   → červený čtecí rámeček jde dál, vpravo červený text
@@ -109,7 +109,7 @@ class Viz(QObject):
 
     def _znacky(self, ev):
         sc = self.src.scene()
-        pen = QPen(BLUE, max(2.0, self.w / 700))
+        pen = QPen(QColor(70, 150, 130, 200), max(2.0, self.w / 700))    # linky zelenošedě (modrá patří PP-OCR)
         for x0, y0, x1, y1 in ev.get("linky", []):
             sc.addRect(QRectF(x0, y0, max(1, x1 - x0), max(1, y1 - y0)), pen)
         for x0, y0, x1, y1, role in ev.get("znacky", []):
