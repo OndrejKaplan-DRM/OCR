@@ -18,6 +18,14 @@ k úpravě ve Wordu a Excelu. Co si nástroj není jistý, ukáže vedle zdroje.
    naučené dvojice), jinak **označeno**. Číslice se nikdy nerozhodují potichu.
 5. Kontrola počtu znaků na řádku z obrazu; nepřečtený inkoust; rozvržení: odstavce, sloupce, tabulky s linkami i bez.
 
+## Spuštění
+
+- Windows: z [Releases](https://github.com/OndrejKaplan-DRM/OCR/releases/latest) stáhnout `OCRboy-win64.zip`, rozbalit kamkoli,
+  spustit `OCRboy.exe` (nic se neinstaluje). Soubor otevřít (Ctrl+O) nebo přetáhnout do okna; Tab = další místo ke kontrole,
+  Enter = potvrdit, F2 = opravit, Ctrl+W = Word, Ctrl+E = Excel.
+- Příkazová řádka: `OCRboy-cli.exe prevod sken.pdf --docx --xlsx` (výstupy vedle originálu jako „sken (ocr).docx“).
+- Ze zdrojů: `python spustit.py [soubor]`, `python spustit.py --cli prevod soubor --docx`.
+
 ## Vývoj
 
 ```text
@@ -26,6 +34,7 @@ python packaging/get_models.py            # modely (Tesseract best, PP-OCRv5) do
 python -m pytest tests -q
 python tests/bench.py                     # měření → docs/MERENI.md
 python -m ocrboy.cli prevod sken.pdf --docx --xlsx --json
+python build.py                           # přenosná složka dist/OCRboy (PyInstaller); pro Windows ji staví CI
 ```
 
 ## Licence

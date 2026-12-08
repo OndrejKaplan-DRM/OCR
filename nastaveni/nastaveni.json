@@ -1,0 +1,12 @@
+{
+ "ui.font_pt": 9,
+ "ui.split": 0.5,
+ "ui.panel": "kontrola",
+ "ui.counts": true,
+ "ui.show_voted": false,
+ "ui.sync": true,
+ "export.mark": true,
+ "recent": [
+  "/tmp/faktura_foto.jpg"
+ ]
+}

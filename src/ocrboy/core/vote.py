@@ -31,15 +31,18 @@ CONFUSABLE = [set(s) for s in ("0OoQD", "1lI|!í", "5S", "8B", "2Z", "6G", "rn",
                                "'’`´", "\"„“”", "°º%", "+±", "§$", "µu")]
 
 
+SYMS = set("°±§€µ×–—…²³½¼¾™©®→↑↓£")
+
+
 def cls(c: str) -> str:
     if c == " ":
         return "space"
     if c.isdigit():
         return "digit"
+    if c in SYMS:
+        return "sym"
     if c.isalpha():
         return "cz" if unicodedata.decomposition(c) else "letter"
-    if c in "°±§€µ×–—…²³½¼¾™©®→↑↓€£":
-        return "sym"
     return "punct"
 
 
@@ -72,11 +75,13 @@ def tokens_a(words) -> list[Tok]:
             gap = (words[i - 1].box[2], w.box[1], w.box[0], w.box[3])
             out.append(Tok(" ", 1.0, gap))
         for ch in w.chars:
-            out.append(Tok(ch.c, ch.p, ch.box, ch.alts, w.bold, w.italic))
+            out.append(Tok(NORM.get(ch.c, ch.c), ch.p, ch.box, ch.alts, w.bold, w.italic))
     return out
 
 
 CARON = {"d": "ď", "t": "ť", "D": "Ď", "T": "Ť", "l": "ľ", "L": "Ľ"}
+NORM = {"μ": "µ", "−": "–"}             # řecké mí → znak mikro (µmol/l), matematické minus → pomlčka (rozsahy „3,9 – 5,6“)
+DASH = set("-–—−")
 
 
 def tokens_b(read, height: int) -> list[Tok]:
@@ -93,7 +98,7 @@ def tokens_b(read, height: int) -> list[Tok]:
                            [(ch.c + nxt.c, ch.p)]))
             i += 2
             continue
-        out.append(Tok(ch.c, ch.p, (int(ch.x0), 0, int(ch.x1), height), ch.alts))
+        out.append(Tok(NORM.get(ch.c, ch.c), ch.p, (int(ch.x0), 0, int(ch.x1), height), ch.alts))
         i += 1
     # mezery na začátku a na konci nic neznamenají
     while out and out[0].c == " ":
@@ -182,9 +187,11 @@ def pairs() -> dict:
 PAIR_MIN, PAIR_SHARE = 12, 0.97     # dvojice viděná aspoň 12× a s jedním výsledkem v ≥ 97 % případů
 
 
-def decide(ta: Tok | None, tb: Tok | None) -> tuple[str, str, list[tuple[str, float]]]:
-    """→ (znak, stav, varianty). Prázdný znak = vynechat."""
+def decide(ta: Tok | None, tb: Tok | None, between_digits: bool = False) -> tuple[str, str, list[tuple[str, float]]]:
+    """→ (znak, stav, varianty). Prázdný znak = vynechat. between_digits: pozice leží mezi dvěma číslicemi."""
     ca, cb = (ta.c if ta else "∅"), (tb.c if tb else "∅")
+    if ca in DASH and cb in DASH and ca != cb:
+        return "–", M.VOTED, [(ca, 0.5), (cb, 0.5)]      # obě čtení jsou pomlčka, liší se délkou: rozsah → en dash
     if ca != cb and cls(ca) != "digit" and cls(cb) != "digit" and " " not in (ca, cb):
         seen = pairs().get(f"{ca}|{cb}")
         if seen:
@@ -210,6 +217,8 @@ def decide(ta: Tok | None, tb: Tok | None) -> tuple[str, str, list[tuple[str, fl
             return win, M.VOTED, alts
         return win, M.UNSURE, alts
     if ta is None and tb is not None and tb.c != " ":
+        if tb.c in ",." and tb.p >= 0.6 and between_digits:
+            return tb.c, M.UNSURE, [("bez " + tb.c, 0.5)]   # desetinná čárka mezi číslicemi: Tesseract ji ztrácí (měření 3)
         return "", M.ONE, [("+" + tb.c, round(tb.p, 3))]    # znak jen u B: nevkládat, označit souseda
     t = ta or tb
     return t.c, M.ONE, alts
@@ -226,8 +235,11 @@ def merge_line(words_a, read_b, height: int, valid_word=None) -> list[M.Word]:
     style: list[tuple[bool, bool]] = []
     pending: list[tuple[str, float]] = []           # znak navíc u B před mezerou: označí se následující znak
     dropped = ""
-    for ta, tb in pairs_:
-        c, state, alts = decide(ta, tb) if b else (ta.c, M.ONE, ta.alts)
+    for k, (ta, tb) in enumerate(pairs_):
+        prev = next((x for x in (pairs_[k - 1] if k else (None, None)) if x is not None), None)
+        nxt = next((x for x in (pairs_[k + 1] if k + 1 < len(pairs_) else (None, None)) if x is not None), None)
+        dig = prev is not None and nxt is not None and prev.c.isdigit() and nxt.c.isdigit()
+        c, state, alts = decide(ta, tb, dig) if b else (ta.c, M.ONE, ta.alts)
         if c == " " and state == M.ONE:
             state = M.VOTED                      # mezeru vidí jen jeden motor: rozhodne mezera v obraze (níže)
         if state == M.ONE and tb is None and ta is not None and ta.c in ".,":
@@ -262,12 +274,28 @@ def merge_line(words_a, read_b, height: int, valid_word=None) -> list[M.Word]:
 
 
 def _spaces_from_image(chars: list[M.Char], cw: float) -> None:
-    """Mezera navržená jen jedním motorem: platí, když je mezi sousedními znaky v obraze mezera aspoň 0,3 šířky znaku."""
+    """Mezera, kterou vidí jen jeden motor: platí, když je mezi sousedními znaky v obraze mezera aspoň 0,3 šířky znaku.
+    Uvnitř čísla přísněji (neoznačená mezera navíc nebo chybějící je tichá chyba v čísle): za desetinnou čárkou mezi
+    číslicemi nikdy („39, 90“ v neproporcionálním písmu, měření 2), mezi číslicemi (oddělení tisíců) jen s jasnou mezerou
+    a jinak se sousední číslice označí."""
     for i, ch in enumerate(chars):
         if ch.c != " " or ch.state != M.VOTED or not (0 < i < len(chars) - 1):
             continue
-        left, right = chars[i - 1].box, chars[i + 1].box
-        gap = right[0] - left[2]
+        a, b = chars[i - 1], chars[i + 1]
+        gap = b.box[0] - a.box[2]
+        if a.c in ",." and b.c.isdigit() and i >= 2 and chars[i - 2].c.isdigit():
+            ch.c = ""
+            continue
+        if a.c.isdigit() and b.c.isdigit():
+            if gap >= 0.6 * cw:
+                continue
+            if gap < 0.15 * cw:
+                ch.c = ""
+                continue
+            for x in (a, b):
+                x.state = M.UNSURE
+                x.alts = x.alts + [("±mezera", 0.5)]
+            continue
         if gap < 0.3 * cw:
             ch.c = ""
     chars[:] = [c for c in chars if c.c]

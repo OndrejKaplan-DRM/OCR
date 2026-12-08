@@ -38,18 +38,29 @@ class Engines:
         self.tess.close()
 
 
-def _strip_score(eng: Engines, gray: np.ndarray, ch: float) -> float:
-    """Kvalita čtení pásu uprostřed stránky (průměrná jistota slov × podíl platných slov) – zkouška před narovnáním."""
+def _band(gray: np.ndarray, ch: float) -> tuple[int, int]:
+    """Pás ~6 řádků v nejhustším místě stránky, oříznutý v mezerách mezi řádky (pás přes půl řádku čte nesmysly)."""
     h = gray.shape[0]
     rows = (gray < 128).sum(1)
     band = int(ch * 9)
     best_y, best = h // 3, -1
-    for y in range(h // 5, max(h // 5 + 1, h - h // 5 - band), max(1, band // 2)):
+    for y in range(h // 6, max(h // 6 + 1, h - h // 6 - band), max(1, band // 3)):
         v = int(rows[y:y + band].sum())
         if v > best:
             best_y, best = y, v
-    strip = gray[best_y:best_y + band]
-    words = eng.tess.read_line(strip, psm=6)
+    gap = rows <= max(1, rows.max() * 0.01)
+    y0, y1 = best_y, min(h, best_y + band)
+    while y0 > 0 and not gap[y0] and best_y - y0 < ch * 2:
+        y0 -= 1
+    while y1 < h - 1 and not gap[y1] and y1 - best_y - band < ch * 2:
+        y1 += 1
+    return y0, y1
+
+
+def _strip_score(eng: Engines, gray: np.ndarray, ch: float) -> float:
+    """Kvalita čtení pásu uprostřed stránky (průměrná jistota slov × podíl slov ze slovníku) – zkouška otočení a sklonu."""
+    y0, y1 = _band(gray, ch)
+    words = eng.tess.read_line(gray[y0:y1], psm=6)
     if not words:
         return 0.0
     conf = float(np.mean([w.p for w in words]))
@@ -61,16 +72,44 @@ def _decide_skew(p: prep.Prepared, eng: Engines) -> prep.Prepared:
     a = p.info.get("sklon", 0.0)
     if abs(a) < 0.15:
         return p
+    if abs(a) >= 1.0:                       # zřetelný sklon rovnat vždy (šikmé řádky kazí výřezy řádků víc než převzorkování)
+        return prep.apply_skew(p, a)
     ch = p.info.get("vyska_tahu") or 30
-    before = _strip_score(eng, p.gray, ch * p.info.get("meritko", 1))
+    before = _strip_score(eng, p.gray, ch)
     cand = prep.Prepared(p.rgb, p.gray, p.dpi, dict(p.info, kroky=list(p.info["kroky"])))
     cand = prep.apply_skew(cand, a)
-    after = _strip_score(eng, cand.gray, ch * p.info.get("meritko", 1))
+    after = _strip_score(eng, cand.gray, ch)
     p.info["sklon_zkouska"] = [round(before, 3), round(after, 3)]
     if after + 0.01 >= before:
         return cand
     p.info["kroky"].append(f"sklon {a:+.2f}° ponechán (narovnání čtení zhoršilo)")
     return p
+
+
+def _union(b, words) -> tuple[int, int, int, int]:
+    xs0 = [w.box[0] for w in words] + [b[0]]
+    xs1 = [w.box[2] for w in words] + [b[2]]
+    return (min(xs0), b[1], max(xs1), b[3])
+
+
+def _pad_all(boxes, shape) -> list[tuple[int, int, int, int]]:
+    """Okraj výřezu do stran: detektor obdélník řádku občas začne až za prvním písmenem s čárkou („Účastník“ → „častník“
+    u obou motorů, měření 2). Okraj nejvýš 0,3 výšky a nejvýš do půli mezery k sousednímu kusu téhož řádku (jinak
+    se v tabulce přečte písmeno ze sousední buňky – měření 3, laboratorní tabulka 18/55 buněk)."""
+    out = []
+    for i, b in enumerate(boxes):
+        h = b[3] - b[1]
+        left, right = int(0.3 * h), int(0.3 * h)
+        for j, o in enumerate(boxes):
+            if j == i or min(b[3], o[3]) - max(b[1], o[1]) < 0.4 * min(h, o[3] - o[1]):
+                continue
+            if o[2] <= b[0]:
+                left = min(left, max(0, (b[0] - o[2]) // 2 - 2))
+            elif o[0] >= b[2]:
+                right = min(right, max(0, (o[0] - b[2]) // 2 - 2))
+        dy = int(0.04 * h)
+        out.append((max(0, b[0] - left), max(0, b[1] - dy), min(shape[1], b[2] + right), min(shape[0], b[3] + dy)))
+    return out
 
 
 def _merge_boxes(boxes, mark_boxes) -> list[tuple[int, int, int, int]]:
@@ -86,13 +125,16 @@ def _merge_boxes(boxes, mark_boxes) -> list[tuple[int, int, int, int]]:
 def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
     t0 = time.perf_counter()
     times: dict[str, float] = {}
-    p = prep.prepare(src.rgb, src.dpi, eng.tessdata)
+    def choose(a, b) -> bool:
+        ch = prep.char_height(a) or 32
+        return _strip_score(eng, b, ch) > _strip_score(eng, a, ch) + 0.02
+    p = prep.prepare(src.rgb, src.dpi, eng.tessdata, choose)
     times["predúprava"] = time.perf_counter() - t0
     t = time.perf_counter()
     p = _decide_skew(p, eng)
     times["sklon"] = time.perf_counter() - t
     t = time.perf_counter()
-    line_h = (p.info.get("vyska_tahu") or 30) * p.info.get("meritko", 1.0) * 1.6
+    line_h = (p.info.get("vyska_tahu") or 30) * 1.6
     marks, mmask = checks.colored_marks(p.rgb, line_h)
     text = p.gray.copy()
     text[mmask > 0] = 255                                 # barevný inkoust pryč (černý tisk pod razítkem zůstane)
@@ -100,6 +142,9 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
     inside = lambda r: any(m.box[0] <= r[0] and r[2] <= m.box[2] and m.box[1] <= r[1] and r[3] <= m.box[3] for m in marks)  # noqa: E731
     hs, vs = [r for r in hs if not inside(r)], [r for r in vs if not inside(r)]
     text[rmask > 0] = 255
+    boxes_cb = checks.checkboxes(text, p.info.get("vyska_tahu") or 30)
+    for (x0, y0, x1, y1), _on in boxes_cb:
+        text[y0:y1, x0:x1] = 255
     times["značky"] = time.perf_counter() - t
     t = time.perf_counter()
     boxes = eng.det.boxes(text)
@@ -107,7 +152,8 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
     boxes.sort(key=lambda b: ((b[1] + b[3]) // 2, b[0]))
     times["detekce"] = time.perf_counter() - t
     t = time.perf_counter()
-    crops = [text[b[1]:b[3], b[0]:b[2]] for b in boxes]
+    cboxes = _pad_all(boxes, text.shape)                 # výřezy s okrajem; geometrie řádku zůstává z detektoru
+    crops = [text[b[1]:b[3], b[0]:b[2]] for b in cboxes]
     fut_b = eng.pool.submit(eng.rec.read, crops)
     reads_a = [eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT, value=255))
                for c in crops]
@@ -115,11 +161,13 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
     times["motory"] = time.perf_counter() - t
     t = time.perf_counter()
     page = M.Page(src.index, p.gray.shape[1], p.gray.shape[0], p.dpi, prep=p.info)
-    for b, crop, ra, rb in zip(boxes, crops, reads_a, reads_b):
+    for b0, b, crop, ra, rb in zip(boxes, cboxes, crops, reads_a, reads_b):
         for w in ra:                                    # souřadnice výřezu A → výřezu B
             w.box = (w.box[0] - PAD_A, w.box[1] - PAD_A, w.box[2] - PAD_A, w.box[3] - PAD_A)
             for ch in w.chars:
                 ch.box = (ch.box[0] - PAD_A, ch.box[1] - PAD_A, ch.box[2] - PAD_A, ch.box[3] - PAD_A)
+        if rb is not None and not rb.text.strip() and (not ra or max(w.p for w in ra) < 0.75):
+            continue                                       # B nečte nic, A nejistě: šum, šipka, okraj razítka (měření 3)
         words = vote.merge_line(ra, rb, crop.shape[0], eng.tess.valid_word)
         if not words:
             continue
@@ -127,14 +175,17 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
             w.box = (w.box[0] + b[0], w.box[1] + b[1], w.box[2] + b[0], w.box[3] + b[1])
             for ch in w.chars:
                 ch.box = (ch.box[0] + b[0], ch.box[1] + b[1], ch.box[2] + b[0], ch.box[3] + b[1])
-        ln = M.Line(b, words, size=round(prep.dpi_to_pt((b[3] - b[1]) / 1.35, p.dpi), 1))
+        ln = M.Line(_union(b0, words), words, size=_font_pt(words, b0, p.dpi))
         ln.ink = checks.glyph_count(crop)
         n = sum(len(w.text) for w in words)
-        if ln.ink - n >= max(2, 0.08 * n):
-            ln.flags.append("chybi")
-        elif n - ln.ink >= max(3, 0.12 * n):
-            ln.flags.append("navic")
+        n_a = sum(len(w.text) for w in ra)
+        n_b = len(rb.text.replace(" ", "")) if rb is not None else n
+        flag = _count_flag(ln.ink, n, n_a, n_b)
+        if flag:
+            ln.flags.append(flag)
         page.lines.append(ln)
+    _bold(page, text)
+    _place_checkboxes(page, boxes_cb)
     times["hlasování"] = time.perf_counter() - t
     t = time.perf_counter()
     miss = checks.uncovered_ink(text, boxes, line_h)
@@ -147,20 +198,72 @@ def run_page(src: load.Source, eng: Engines) -> tuple[M.Page, prep.Prepared]:
     return page, p
 
 
-def stats(page: M.Page) -> dict:
-    chars = [c for w in page.words() for c in w.chars]
-    words = list(page.words())
-    by = {s: sum(1 for c in chars if c.state == s) for s in (M.OK, M.VOTED, M.UNSURE, M.ONE)}
-    unsure_w = sum(1 for w in words if w.unsure)
-    flagged_l = sum(1 for ln in page.lines if ln.flags)
-    agree = by[M.OK] / max(1, len(chars))
-    light = "zelena"
-    if unsure_w / max(1, len(words)) > 0.15 or flagged_l / max(1, len(page.lines)) > 0.3:
-        light = "cervena"
-    elif unsure_w or flagged_l or page.flags:
-        light = "zluta"
-    return {"znaku": len(chars), "slov": len(words), "radku": len(page.lines), "stavy": by,
-            "slov_ke_kontrole": unsure_w, "radku_ke_kontrole": flagged_l, "shoda": round(agree, 4), "semafor": light}
+def _count_flag(ink: int, n: int, n_a: int, n_b: int) -> str:
+    """Počet znaků z obrazu proti výsledku. Příznak jen když obrazu dává za pravdu aspoň jeden motor (svědek) – samotný
+    odhad z obrazu se na stínu a slitém písmu fotek mýlí o 5–20 % (měření 2026-12-08), oba motory naráz málokdy."""
+    if ink < 0:
+        return ""                                      # zrnitý obraz: počet z obrazu nespolehlivý
+    witness = min(abs(ink - n_a), abs(ink - n_b)) < abs(ink - n)
+    if ink - n >= max(2, 0.08 * n) and witness:
+        return "chybi"
+    if n - ink >= max(3, 0.2 * n) and witness:
+        return "navic"
+    return ""
+
+
+XH = set("acemnorsuvwxz")
+CAP = set("ABCDEFGHIJKLMNOPRSTUVZ0123456789")
+
+
+def _font_pt(words, b, dpi: float) -> float:
+    """Velikost písma v bodech z výšky malých písmen bez akcentů (x ≈ 0,48 em) nebo verzálek a číslic (≈ 0,70 em);
+    výška obdélníku řádku z detektoru se s písmem nemění úměrně (měřeno: 15 b. → 94 bodů obrazu, 10 b. → 85)."""
+    xs = [c.box[3] - c.box[1] for w in words for c in w.chars if c.c in XH]
+    if len(xs) >= 3:
+        return round(prep.dpi_to_pt(float(np.median(xs)) / 0.48, dpi), 1)
+    cs = [c.box[3] - c.box[1] for w in words for c in w.chars if c.c in CAP]
+    if cs:
+        return round(prep.dpi_to_pt(float(np.median(cs)) / 0.70, dpi), 1)
+    return round(prep.dpi_to_pt((b[3] - b[1]) / 1.6, dpi), 1)
+
+
+def _bold(page: M.Page, text: np.ndarray) -> None:
+    """Tučné písmo z tloušťky tahu vůči velikosti písma (Tesseract LSTM řez písma nehlásí): slovo s tahem o 35 % silnějším,
+    než je na stránce obvyklé, je tučné."""
+    ratios = []
+    for ln in page.lines:
+        for w in ln.words:
+            x0, y0, x1, y1 = w.box
+            st = checks.stroke(text[max(0, y0):y1, max(0, x0):x1])
+            r = st / max(1e-6, ln.size) if st and ln.size else 0.0
+            ratios.append((w, r, len(w.text)))
+    good = [r for _w, r, n in ratios if r and n >= 3]
+    if len(good) < 5:
+        return
+    med = float(np.median(good))
+    for w, r, n in ratios:
+        w.bold = bool(r and n >= 2 and r > 1.35 * med)
+
+
+def _place_checkboxes(page: M.Page, cbs) -> None:
+    """☐/☒ na začátek řádku, který je vpravo od políčka ve stejné výšce; jinak samostatný řádek."""
+    for box, on in cbs:
+        sym = "☒" if on else "☐"
+        word = M.Word(sym, box, [M.Char(sym, box)])
+        cy = (box[1] + box[3]) / 2
+        best = None
+        for ln in page.lines:
+            if ln.box[1] <= cy <= ln.box[3] and 0 <= ln.box[0] - box[2] < 4 * (box[3] - box[1]):
+                if best is None or ln.box[0] < best.box[0]:
+                    best = ln
+        if best is not None:
+            best.words.insert(0, word)
+            best.box = (box[0], min(best.box[1], box[1]), best.box[2], max(best.box[3], box[3]))
+        else:
+            page.lines.append(M.Line(box, [word]))
+
+
+stats = M.page_stats
 
 
 def run(path: str, eng: Engines | None = None, pages: list[int] | None = None, keep_images: bool = False):

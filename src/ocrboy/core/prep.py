@@ -25,13 +25,22 @@ class Prepared:
 
 
 def char_height(gray: np.ndarray) -> float | None:
-    """Medián výšky spojitých tahů po prahování (velikost písma bez rozpoznávání)."""
+    """Výška spojitých tahů (velikost písma bez rozpoznávání): medián tahů bez teček šumu (menších než desetina typické
+    plochy tahu) – tisíce teček z kopírky jinak určí měřítko: na kopii kopie vyšlo 4 body místo 17 (měření 2)."""
     bw = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 15)
     _n, _l, stats, _c = cv2.connectedComponentsWithStats(bw, 8)
     hs = stats[1:, 3]
     ws = stats[1:, 2]
-    keep = (hs >= 4) & (hs <= 300) & (ws >= 2) & (ws <= 3 * hs) & (stats[1:, 4] >= 8)
-    return float(np.median(hs[keep])) if keep.sum() > 30 else None
+    area = stats[1:, 4]
+    keep = (hs >= 4) & (hs <= 300) & (ws >= 2) & (ws <= 3 * hs) & (area >= 8)
+    if keep.sum() <= 30:
+        return None
+    h, a = hs[keep].astype(np.float64), area[keep].astype(np.float64)
+    order = np.argsort(a)
+    cum = np.cumsum(a[order])
+    typical = a[order][np.searchsorted(cum, cum[-1] / 2)]        # plocha typického tahu (vážená plochou)
+    real = h[a >= 0.1 * typical]                                # tečky šumu pryč, pak prostý medián jako dřív
+    return float(np.median(real)) if real.size > 30 else None
 
 
 def flatten_light(gray: np.ndarray) -> np.ndarray:
@@ -97,7 +106,19 @@ def _rot90(a: np.ndarray, deg: int) -> np.ndarray:
     return np.ascontiguousarray(np.rot90(a, k={90: 1, 180: 2, 270: 3}[deg]))
 
 
-def prepare(rgb: np.ndarray, dpi: float, tessdata: str) -> Prepared:
+def _scale_to(gray: np.ndarray, rgb: np.ndarray, ch: float | None):
+    scale = float(np.clip(TARGET_H / ch, 0.5, 4.0)) if ch else 1.0
+    if abs(scale - 1) <= 0.12:
+        return gray, rgb, 1.0
+    interp = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
+    gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=interp)
+    rgb = cv2.resize(rgb, (gray.shape[1], gray.shape[0]), interpolation=interp)
+    return gray, rgb, scale
+
+
+def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None) -> Prepared:
+    """choose(šedý, šedý otočený) → True, když se otočená stránka čte lépe (zkouška čtením z pipeline). Bez ní rozhodne
+    jistota OSD. OSD se na vybledlé stránce spletlo o 180° (měření 1): proto zkouška, ne slepá důvěra."""
     info: dict = {"kroky": []}
     steps = info["kroky"]
     from PIL import Image
@@ -108,25 +129,28 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str) -> Prepared:
         dpi = dpi_est
         steps.append("fotka: list narovnán")
         info["fotka"] = True
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    deg, conf = osd_rotation(gray, tessdata)
-    info["osd"] = [deg, round(conf, 2)]
-    if deg and conf >= 1.5:
-        gray, rgb = _rot90(gray, deg), _rot90(rgb, deg)
-        steps.append(f"otočeno o {deg}°")
-    gray = flatten_light(gray)
+    gray = flatten_light(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY))
     ch = char_height(gray)
-    info["vyska_tahu"] = ch
     if not dpi:
         dpi = 300.0 * (ch or 28) / 28
-    scale = float(np.clip(TARGET_H / ch, 0.5, 4.0)) if ch else 1.0
-    if abs(scale - 1) > 0.12:
-        interp = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
-        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=interp)
-        rgb = cv2.resize(rgb, (gray.shape[1], gray.shape[0]), interpolation=interp)
+    gray, rgb, scale = _scale_to(gray, rgb, ch)
+    deg, conf = osd_rotation(gray, tessdata)
+    info["osd"] = [deg, round(conf, 2)]
+    if deg:
+        cand = _rot90(gray, deg)
+        use = choose(gray, cand) if choose is not None else conf >= 1.5
+        if use:
+            gray, rgb = cand, _rot90(rgb, deg)
+            steps.append(f"otočeno o {deg}°")
+            ch2 = char_height(gray)                      # výška tahů bokem otočeného textu je šířka písmen: přepočítat
+            if ch2 and abs(ch2 / TARGET_H - 1) > 0.25:
+                gray, rgb, s2 = _scale_to(gray, rgb, ch2)
+                scale *= s2
+        else:
+            steps.append(f"otočení o {deg}° zamítnuto zkouškou čtení")
+    if scale != 1.0:
         steps.append(f"zvětšeno ×{scale:.2f}")
-    else:
-        scale = 1.0
+    info["vyska_tahu"] = char_height(gray)
     info["meritko"] = round(scale, 3)
     info["sklon"] = skew_angle(gray)
     return Prepared(rgb, gray, dpi * scale, info)

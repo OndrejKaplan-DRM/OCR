@@ -1,0 +1,95 @@
+name: build
+# Sestavení přenosné složky pro Windows + zkoušky na Windows. Výsledek: Releases → OCRboy-win64.zip.
+# Protokoly a snímek okna z Windows jdou do větve ci-results (čte je vývojová sešna).
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tests/**', 'packaging/**', 'build.py', 'requirements*.txt', 'spustit.py', '.github/workflows/build.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: závislosti a modely
+        shell: bash
+        run: |
+          mkdir -p out
+          python -m pip install -r requirements.txt -r requirements-dev.txt 2>&1 | tail -3
+          python -m pip list > out/pip-list.txt
+          python packaging/get_models.py
+          python -X utf8 -m ocrboy.cli stav | tee out/stav_motoru.txt
+        env:
+          PYTHONPATH: src
+      - name: testy na Windows
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set +e
+          python -m pytest tests -q --durations=8 2>&1 | tee out/pytest.txt
+          echo "TESTS_RC=${PIPESTATUS[0]}" >> $GITHUB_ENV
+      - name: sestavení
+        shell: bash
+        run: |
+          python build.py 2>&1 | tail -4
+          cp dist/SHA256SUMS out/SHA256SUMS
+          du -sh dist/OCRboy > out/velikost.txt
+          (cd dist/OCRboy && find . -type f -size +1000k -printf '%s %p\n' | sort -rn | head -40) >> out/velikost.txt
+      - name: zkouška sestavené aplikace (skutečné okno, jádro i proces)
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+          $out = Join-Path $PWD 'out\selftest'
+          $p = Start-Process -FilePath 'dist\OCRboy\OCRboy.exe' -ArgumentList '--selftest', "`"$out`"" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); Write-Error 'selftest: časový limit'; exit 1 }
+          if (Test-Path "$out\selftest.json") { Get-Content "$out\selftest.json" -Encoding UTF8 }
+          if ($p.ExitCode -ne 0) { Write-Error "selftest skončil kódem $($p.ExitCode)"; exit 1 }
+      - name: příkazová řádka sestavené aplikace (fotka faktury z generátoru)
+        shell: bash
+        run: |
+          python -X utf8 -c "import sys; sys.path.insert(0,'tests'); import gen_cases as G; im,t,e=G.make('tabulka','sans','foto'); im.save('out/faktura_foto.jpg', quality=75)"
+          ./dist/OCRboy/OCRboy-cli.exe prevod out/faktura_foto.jpg --docx --xlsx --txt 2>&1 | tail -25 | tee out/cli.txt
+      - name: zip
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force dist\OCRboy\nastaveni -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist\OCRboy -DestinationPath OCRboy-win64.zip
+          "zip: $([int]((Get-Item OCRboy-win64.zip).Length / 1MB)) MB" | Add-Content out\velikost.txt
+          "zip sha256: $((Get-FileHash OCRboy-win64.zip -Algorithm SHA256).Hash.ToLower())" | Add-Content out\velikost.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OCRboy-win64
+          path: OCRboy-win64.zip
+      - name: vydání (Releases → nejnovější)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(python -c "import sys; sys.path.insert(0,'src'); import ocrboy; print(ocrboy.__version__)")
+          gh release delete prubezne --yes --cleanup-tag 2>/dev/null || true
+          gh release create prubezne OCRboy-win64.zip --target "$GITHUB_SHA" --title "OCR-boy $ver (průběžné sestavení)" \
+            --notes "Rozbal zip kamkoli a spusť OCRboy.exe. Nic se neinstaluje, nic se neodesílá. Sestaveno z $GITHUB_SHA. $(grep 'zip sha256' out/velikost.txt)" 2>&1 | tee out/release.txt
+      - name: výsledky do větve ci-results
+        if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          echo "sha $GITHUB_SHA, běh $GITHUB_RUN_ID, stav ${{ job.status }}, testy rc ${TESTS_RC:-?}, $(date -u +%FT%TZ)" > out/stav.txt
+          rm -f out/faktura_foto*.docx out/faktura_foto*.xlsx out/selftest/*.docx out/selftest/*.xlsx
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-results
+          git rm -rf --cached . > /dev/null
+          git add -f out
+          git commit -q -m "ci ${GITHUB_RUN_ID}"
+          git push -f origin ci-results

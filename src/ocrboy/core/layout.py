@@ -217,8 +217,11 @@ def paragraphs(lines: list[M.Line], lh: float, col: int, x0: float, x1: float, d
         return []
     heights = [ln.box[3] - ln.box[1] for ln in lines]
     med_h = statistics.median(heights)
+    sizes = [ln.size for ln in lines if ln.size]
+    body = statistics.median(sizes) if sizes else 0.0
     gaps = [lines[i + 1].box[1] - lines[i].box[3] for i in range(len(lines) - 1)]
-    med_gap = statistics.median(gaps) if gaps else med_h * 0.4
+    near = [g for g in gaps if g < 0.9 * med_h]         # mezery uvnitř odstavců (ne mezi bloky)
+    med_gap = statistics.median(near) if len(near) >= 3 else med_h * 0.35
     cw = med_h * 0.45
     blocks: list[M.Block] = []
     cur: list[M.Line] = []
@@ -228,7 +231,8 @@ def paragraphs(lines: list[M.Line], lh: float, col: int, x0: float, x1: float, d
             return
         box = (min(ln.box[0] for ln in cur), min(ln.box[1] for ln in cur), max(ln.box[2] for ln in cur),
                max(ln.box[3] for ln in cur))
-        heading = len(cur) <= 2 and statistics.median([ln.box[3] - ln.box[1] for ln in cur]) > 1.18 * med_h
+        size = statistics.median([ln.size for ln in cur if ln.size] or [body])
+        heading = len(cur) <= 2 and body > 0 and size > 1.15 * body
         bold = sum(1 for ln in cur for w in ln.words if w.bold) > 0.6 * sum(len(ln.words) for ln in cur)
         heading = heading or (bold and len(cur) == 1 and len(cur[0].text) < 80)
         b = M.Block("heading" if heading else "para", box, list(cur), column=col)
@@ -244,7 +248,8 @@ def paragraphs(lines: list[M.Line], lh: float, col: int, x0: float, x1: float, d
         if cur:
             prev = cur[-1]
             gap = ln.box[1] - prev.box[3]
-            size_jump = abs((ln.box[3] - ln.box[1]) - (prev.box[3] - prev.box[1])) > 0.25 * med_h
+            size_jump = (len(ln.text) >= 12 and len(prev.text) >= 12 and bool(ln.size and prev.size)
+                         and abs(ln.size - prev.size) > 0.15 * max(ln.size, prev.size))
             indented = ln.box[0] - min(x.box[0] for x in cur) > 1.5 * cw and len(cur) >= 1
             short_prev = prev.box[2] < x1 - 6 * cw and prev.text.rstrip()[-1:] in ".:!?“\""
             if gap > max(med_gap * 1.6, med_gap + 0.35 * med_h) or size_jump or indented or (short_prev and gap > med_gap * 1.2):
@@ -309,25 +314,30 @@ def build(page: M.Page, hs, vs, marks) -> list[M.Block]:
     # 3) sloupce: řádky se dvěma kusy přes mezeru uprostřed
     g = _gutter(rows, lh, page.width)
     singles: list[M.Line] = []
-    for r in rows:
-        if len(r) > 1 and (g is None or not any(ln.box[2] < g < r[k + 1].box[0] for k, ln in enumerate(r[:-1]))):
-            singles.append(_join_row(r))         # řádek z kusů (tabulátor mezi kusy)
-        else:
-            singles.extend(r)
+    for r in rows:                               # kusy řádku (detektor dělí v širokých mezerách) → jeden řádek; přes mezeru
+        groups = [r] if g is None else [[x for x in r if x.box[2] <= g], [x for x in r if x.box[0] >= g],
+                                        [x for x in r if x.box[0] < g < x.box[2]]]   # mezi sloupci ne
+        for grp in groups:
+            if len(grp) > 1:
+                singles.append(_join_row(grp))
+            elif grp:
+                singles.append(grp[0])
     region = None
     xs0 = min(ln.box[0] for ln in singles) if singles else 0
     xs1 = max(ln.box[2] for ln in singles) if singles else page.width
     if g is not None:
-        left = [ln for ln in singles if ln.box[2] <= g]
-        right = [ln for ln in singles if ln.box[0] >= g]
-        span = [ln for ln in singles if ln.box[0] < g < ln.box[2]]
-        top = min((ln.box[1] for ln in left + right), default=0)
-        region = (top, max((ln.box[3] for ln in left + right), default=0), g)
-        above = sorted((ln for ln in span if ln.box[1] < top), key=lambda x: x.box[1])
-        below = sorted((ln for ln in span if ln.box[1] >= top), key=lambda x: x.box[1])
+        two = [r for r in rows if len(r) == 2 and r[0].box[2] < g < r[1].box[0]]
+        top = min(r[0].box[1] for r in two)
+        bottom = max(max(x.box[3] for x in r) for r in two)
+        region = (top, bottom, g)
+        above = sorted((ln for ln in singles if ln.box[3] <= top + 2), key=lambda x: x.box[1])
+        below = sorted((ln for ln in singles if ln.box[1] >= bottom - 2 and ln.box[0] < g < ln.box[2]), key=lambda x: x.box[1])
+        mid = [ln for ln in singles if ln not in above and ln not in below]
+        left = sorted((ln for ln in mid if (ln.box[0] + ln.box[2]) / 2 < g), key=lambda x: x.box[1])
+        right = sorted((ln for ln in mid if (ln.box[0] + ln.box[2]) / 2 >= g), key=lambda x: x.box[1])
         blocks += paragraphs(above, lh, 0, xs0, xs1, page.dpi)
-        blocks += paragraphs(sorted(left, key=lambda x: x.box[1]), lh, 1, xs0, g, page.dpi)
-        blocks += paragraphs(sorted(right, key=lambda x: x.box[1]), lh, 2, g, xs1, page.dpi)
+        blocks += paragraphs(left, lh, 1, xs0, g, page.dpi)
+        blocks += paragraphs(right, lh, 2, g, xs1, page.dpi)
         blocks += paragraphs(below, lh, 0, xs0, xs1, page.dpi)
     else:
         blocks += paragraphs(sorted(singles, key=lambda x: x.box[1]), lh, 0, xs0, xs1, page.dpi)

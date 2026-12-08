@@ -63,6 +63,14 @@ def evaluate(truth: dict, page: M.Page, pairs: dict | None = None) -> dict:
         if not t:
             continue
         n += len(t)
+        exact = _whole(t, pred, used)
+        if exact is not None:                          # celé slovo/řádek přesně (krátké buňky „1“ nesmí padnout do „12“)
+            for k in range(exact, exact + len(t)):
+                used[k] = True
+            if pairs is not None:
+                for i in range(len(t)):
+                    _learn(pairs, ab[exact + i], drop[exact + i], t[i], None)
+            continue
         al = fuzz.partial_ratio_alignment(t, pred, score_cutoff=50)
         if al is None or al.score < 60:
             err += len(t)
@@ -129,6 +137,16 @@ def evaluate(truth: dict, page: M.Page, pairs: dict | None = None) -> dict:
     res.update(paragraphs(truth, page))
     res.update(marks(truth, page))
     return res
+
+
+def _whole(t: str, pred: str, used: list[bool]) -> int | None:
+    """Výskyt t jako celých slov (ohraničený mezerou nebo koncem řádku), přednostně nepoužitý."""
+    first = None
+    for m in re.finditer(r"(?<![^\s])" + re.escape(t) + r"(?![^\s])", pred):
+        if not any(used[m.start():m.end()]):
+            return m.start()
+        first = m.start() if first is None else first
+    return first if first is not None and len(t) > 20 else None
 
 
 def _learn(pairs, abk: str, dropk: str, truth_char, truth_missing):

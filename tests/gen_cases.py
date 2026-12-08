@@ -29,6 +29,16 @@ FONTS = {
     "mono": ("liberation/LiberationMono-Regular", "liberation/LiberationMono-Bold", "liberation/LiberationMono-Italic"),
 }
 FONT_DIR = "/usr/share/fonts/truetype/"
+WIN_FONTS = {"sans": ("arial", "arialbd", "ariali"), "serif": ("times", "timesbd", "timesi"),
+             "dejavu": ("verdana", "verdanab", "verdanai"), "mono": ("cour", "courbd", "couri")}
+
+
+def font_path(family: str, style: int) -> str:
+    """Písma Liberation/DejaVu (Linux, kde se měří); ve Windows (CI) metricky stejná Arial, Times, Courier a Verdana."""
+    p = FONT_DIR + FONTS[family][style] + ".ttf"
+    if os.path.exists(p):
+        return p
+    return os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts", WIN_FONTS[family][style] + ".ttf")
 VOWELS = set("aeiouyáéěíóúůýAEIOUY")
 
 
@@ -55,7 +65,7 @@ class Page:
         return T.paragraph(self.rng, n, self.used)
 
     def font(self, size: float, style: int = 0) -> ImageFont.FreeTypeFont:
-        return ImageFont.truetype(FONT_DIR + FONTS[self.family][style] + ".ttf", pt(size))
+        return ImageFont.truetype(font_path(self.family, style), pt(size))
 
     def text(self, x: float, y: float, s: str, f, fill=(0, 0, 0), record=True) -> list[int]:
         self.d.text((x, y), s, font=f, fill=fill)
@@ -155,7 +165,7 @@ class Page:
             d.ellipse([110, 110, size - 110, size - 110], outline=255, width=5)
         else:
             d.rounded_rectangle([60, 240, size - 60, size - 240], radius=30, outline=255, width=10)
-        f = ImageFont.truetype(FONT_DIR + FONTS["sans"][1] + ".ttf", pt(9))
+        f = ImageFont.truetype(font_path("sans", 1), pt(9))
         y = size / 2 - len(lines) * pt(9) * 0.7
         for s in lines:
             d.text(((size - f.getlength(s)) / 2, y), s, font=f, fill=255)
@@ -233,9 +243,11 @@ def doc_form(p: Page) -> None:
     p.y += 80
     for opt in ["zaměstnavatel", "škola", "úřad", "jiné"]:
         p.d.rectangle([MARGIN, p.y + 8, MARGIN + 40, p.y + 48], outline=0, width=3)
-        if r.random() < 0.3:
+        on = r.random() < 0.3
+        if on:
             p.d.line([(MARGIN + 6, p.y + 28), (MARGIN + 18, p.y + 44), (MARGIN + 36, p.y + 12)], fill=0, width=4)
-        p.text(MARGIN + 70, p.y, opt, p.font(10.5))
+        box = p.text(MARGIN + 70, p.y, opt, p.font(10.5), record=False)
+        p.lines.append({"text": ("☒ " if on else "☐ ") + opt, "box": [MARGIN, box[1], box[2], box[3]]})
         p.y += 72
     p.y += 50
     p.paragraph(p.para_text(2), MARGIN, W - MARGIN, size=9.5)

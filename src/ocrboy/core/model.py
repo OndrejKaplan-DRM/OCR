@@ -130,6 +130,23 @@ class Document:
         return asdict(self)
 
 
+def page_stats(page: Page) -> dict:
+    """Souhrn stránky pro okno a semafor (čistý Python: volá ho i okno po ruční opravě)."""
+    chars = [c for w in page.words() for c in w.chars]
+    words = list(page.words())
+    by = {s: sum(1 for c in chars if c.state == s) for s in (OK, VOTED, UNSURE, ONE)}
+    unsure_w = sum(1 for w in words if w.unsure)
+    flagged_l = sum(1 for ln in page.lines if ln.flags)
+    agree = by[OK] / max(1, len(chars))
+    light = "zelena"
+    if unsure_w / max(1, len(words)) > 0.15 or flagged_l / max(1, len(page.lines)) > 0.3:
+        light = "cervena"
+    elif unsure_w or flagged_l or page.flags:
+        light = "zluta"
+    return {"znaku": len(chars), "slov": len(words), "radku": len(page.lines), "stavy": by,
+            "slov_ke_kontrole": unsure_w, "radku_ke_kontrole": flagged_l, "shoda": round(agree, 4), "semafor": light}
+
+
 def join_lines(lines: list[str]) -> str:
     """Řádky odstavce → souvislý text: spojovník na konci řádku a malé písmeno dál = rozdělené slovo (bez mezery)."""
     out = ""

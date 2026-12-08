@@ -1,0 +1,48 @@
+"""Text, Markdown a JSON. Text: odstavce bez tvrdých zalomení, tabulky s tabulátory (vložení do Excelu rozdělí sloupce)."""
+from __future__ import annotations
+
+import json
+
+from ..core import model as M
+from . import clean
+
+
+def plain(doc: M.Document) -> str:
+    out = []
+    for pi, page in enumerate(doc.pages):
+        if pi:
+            out.append("\f")
+        for b in page.blocks:
+            if b.kind in ("image", "rule"):
+                continue
+            out.append(clean.text(b.text))
+    return "\n\n".join(out).replace("\n\n\f\n\n", "\n\f\n") + "\n"
+
+
+def markdown(doc: M.Document) -> str:
+    out = []
+    for pi, page in enumerate(doc.pages):
+        if pi:
+            out.append("---")
+        for b in page.blocks:
+            if b.kind == "heading":
+                out.append("## " + clean.text(b.text))
+            elif b.kind == "para":
+                t = clean.text(b.text)
+                out.append(t.replace("\n", "  \n") if b.breaks else t)
+            elif b.kind == "table":
+                grid = [[""] * b.cols for _ in range(b.rows)]
+                for c in b.cells:
+                    grid[c.r][c.c] = clean.text(c.text).replace("|", "\\|")
+                rows = ["| " + " | ".join(r) + " |" for r in grid]
+                rows.insert(1, "|" + "---|" * b.cols)
+                out.append("\n".join(rows))
+            elif b.kind == "image":
+                out.append(f"*[{'razítko' if b.role == 'stamp' else 'podpis' if b.role == 'signature' else 'obrázek'}]*")
+            elif b.kind == "rule":
+                out.append("***")
+    return "\n\n".join(out) + "\n"
+
+
+def to_json(doc: M.Document) -> str:
+    return json.dumps(doc.to_dict(), ensure_ascii=False)
