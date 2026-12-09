@@ -62,6 +62,18 @@
 >
 > /ocr-skeny /sw-standardy
 
+## Upřesnění 2026-12-09 13:25 – dvě varianty (doslova)
+
+> Vyvíjíme sofistikovaný OCR detektor s atraktivním a názorným UI, který budeme moct použít v našich dalších projektech ve dvou
+> variantách: 1/ Plné (precizní a názorné OCR, více motorů a nezávislých kontrol; atraktivní; dává uživateli pocit kontroly nad
+> transformací grafiky na text; snaha o subperfekcionismus) 2/ Redukované a rychlé (rychlé načítání, možnost použití v jiných
+> nástrojích jako jejich součást; praktický a užitečný nástroj - snaha zachovat 95% kvality (1/), ale výrazně rychlejší
+> a možnost integrovat do UI našich dalších aplikací
+
+Rychlé volby téhož dne: rychlou variantu začít hned po měření na skutečných dokumentech; **aspoň 3× rychlejší** než plná
+při kvalitě aspoň 95 % plné. Pravdu pro skutečné dokumenty přepisuje Kristína sama (Ondřejovy anglické verze dokumentů
+slouží jen jako kontrola čísel) a ukládá ji do soukromého `OCR-testdata`.
+
 ## Trvalé zásady převzaté z PDF-boy a PicsVieweru (Ondřejovy, platí i tady)
 
 - Přenosnost: jedna složka, žádná instalace, žádná admin práva; nastavení ve složce aplikace.

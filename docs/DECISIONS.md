@@ -53,3 +53,13 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
 - **D-020 Mezera za tečkou mezi číslicemi podle obrazu** (datum „20. 4. 2025“), za desetinnou čárkou nikdy (D-012 platí).
 - **D-021 Volby Ondřeje 2026-12-09:** průchod naživo vždy zapnutý (2a); přehrání F6 skutečnou rychlostí 1×, zpomalení
   Shift+F6 0,35× (3c); další sešna = přepsat pravdu výplatních pásek a změřit na nich tichou chybovost (1a).
+- **D-022 Dvě varianty jednoho jádra: profil „plny“ a „rychly“** (Ondřej 2026-12-09, viz `docs/ZADANI.md`). Jeden kód
+  v `core/`, profil volí, co se pustí: plný = dva motory na každém řádku, hlasování, kontroly, události pro průchod naživo;
+  rychlý = cíl ≥ 3× rychlejší při ≥ 95 % kvality plného, měřeno na téže pravdě (`tests/bench_real.py --profil rychly`,
+  `tests/bench.py`). Rychlý se vkládá do dalších aplikací bez Qt (proces `OCRboy-cli … --json` nebo import jádra).
+  Ne dva programy: opravy rozpoznávání mají platit pro oba.
+- **D-023 Měření na skutečných dokumentech** (`tests/bench_real.py`, 2026-12-09): pravda ve formátu `.grid` z PDF-boy
+  v soukromém `OCR-testdata/pravda/`, výstupy a mezipaměť v `/home/claude/ocr-private/`, do repa jen `docs/MERENI_SKUTECNE.md`
+  bez názvů a obsahu. Tichá chybovost se tu počítá **po slovech** (shodná slova, pak párování nejpodobnějších, zbytek
+  chybí / navíc), ne zarovnáním po řádcích jako u vymyšlených stran: formulář na fotce se rozpadá na řádky jinak než pravda
+  a zarovnání po řádcích počítalo sousední slova jako chyby (sken 11,5 % místo 0,34 %). Mezery se nepočítají.

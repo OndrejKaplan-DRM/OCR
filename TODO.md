@@ -4,8 +4,11 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **Pravda pro výplatní pásky** (`OCR-testdata/pravda/`) a `tests/bench_real.py`; tichá chybovost na skutečných
-      dokumentech (Ondřejova volba 1a, 2026-12-09) – další sešna začíná tímto.
+- [ ] **Rychlá varianta (D-022):** profil `rychly`, ≥ 3× rychlejší, ≥ 95 % kvality plné; změřit `bench_real.py --profil rychly`.
+- [ ] **Tiché chyby ze skutečných dokumentů** (`docs/MERENI_SKUTECNE.md`, měření 1 = 0,98 %), podle četnosti:
+      nula čtená jako písmeno „o“ v číselném sloupci (oba motory); desetinná čárka jako tečka na fotce („X,Y d“); vypadlá
+      hodnota v buňce na skenu (nepřečtený inkoust je jen příznak stránky, ne místa); í/ý bez čárky; rozmazaný sken.
+- [ ] Pravda pro notářský zápis str. 1 (španělsky; anglický překlad od Ondřeje pravdou být nemůže).
 - [ ] Ondřejovy dojmy z T460 (pošle později): výstup proti zdroji, srozumitelnost průchodu.
 - [ ] Notářská výplň „- - - -“ za textem: rozpoznat jako přerušovanou linku a ve výstupu ji kreslit (teď se ztrácí).
 - [ ] Zvýrazňovač: poznat žlutou plochu pod slovem a ve výstupu ji ukázat jako zvýraznění (teď se jen nebere jako razítko).
@@ -39,6 +42,8 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Hotovo
 
+- [x] 2026-12-09: pravda 6 výplatních pásek (`OCR-testdata/pravda/*.grid`, ověřená součty a anglickými verzemi),
+      `tests/bench_real.py`, měření 1 na skutečných dokumentech (`docs/MERENI_SKUTECNE.md`).
 - [x] 0.2.0 (2026-12-09): výstup sázený jako zdroj, průchod naživo a přehrání, lupa/pravítka/mřížka/vodítka, kontrolní součty,
       opravy razítek a mezer v datu; soukromé repo se zkušebními dokumenty.
 - [x] E0 (2026-12-08): repo, zadání, research, plán; generátor a měření; jádro se dvěma motory, hlasováním a kontrolami; rozvržení;
