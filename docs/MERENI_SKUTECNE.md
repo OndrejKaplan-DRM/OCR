@@ -7,20 +7,21 @@ mobilem na stole.
 
 ## Profil rychly
 
-OCR-boy 0.2.1, 2026-12-09 14:32, Linux (2 jádra), 6 stran, 5834 znaků, 1041 slov, 324 čísel, 239 dvojic. **Tichá chybovost 0.908 %** (cíl ≤ 0,1 %), slova F1 94.0 %, čísla 89.5 %, falešná čísla 24 (z toho tichá 12).
+OCR-boy 0.3.0, 2026-12-09 16:34, Linux (2 jádra), 6 stran, 5834 znaků, 1041 slov, 324 čísel, 239 dvojic. **Tichá chybovost 0.446 %** (cíl ≤ 0,1 %), slova F1 94.2 %, čísla 90.1 %, falešná čísla 25 (z toho tichá 8).
 
 | druh | stran | znaky % | **tichá chybovost %** | označeno slov % | slova F1 % | čísla % | falešná čísla | tichá čísla | dvojice text / Word / Excel % | s/str |
 |---|---|---|---|---|---|---|---|---|---|---|
-| foto | 3 | 98.82 | **0.367** | 6.7 | 95.3 | 90.7 | 12 | 5 | 88 / 86 / 62 | 3.6 |
-| sken | 3 | 96.17 | **2.170** | 18.2 | 91.2 | 87.4 | 12 | 7 | 79 / 79 / 77 | 2.6 |
-| **celkem** | 6 | 98.03 | **0.908** | 10.1 | 94.0 | 89.5 | 24 | 12 | 84 / 83 / 69 | 3.1 |
+| foto | 3 | 98.87 | **0.196** | 7.6 | 95.4 | 91.2 | 12 | 3 | 89 / 88 / 62 | 3.3 |
+| sken | 3 | 97.14 | **1.028** | 20.0 | 91.5 | 88.2 | 13 | 5 | 82 / 82 / 80 | 2.3 |
+| **celkem** | 6 | 98.35 | **0.446** | 11.3 | 94.2 | 90.1 | 25 | 8 | 86 / 85 / 71 | 2.8 |
 
 ## Profil plny
 
-OCR-boy 0.2.1, 2026-12-09 14:32, Linux (2 jádra), 6 stran, 5834 znaků, 1041 slov, 324 čísel, 239 dvojic. **Tichá chybovost 0.806 %** (cíl ≤ 0,1 %), slova F1 94.2 %, čísla 91.4 %, falešná čísla 19 (z toho tichá 14).
+OCR-boy 0.3.0, 2026-12-09 16:34, Linux (2 jádra), 6 stran, 5834 znaků, 1041 slov, 324 čísel, 239 dvojic. **Tichá chybovost 0.240 %** (cíl ≤ 0,1 %), slova F1 94.8 %, čísla 93.8 %, falešná čísla 19 (z toho tichá 2).
 
 | druh | stran | znaky % | **tichá chybovost %** | označeno slov % | slova F1 % | čísla % | falešná čísla | tichá čísla | dvojice text / Word / Excel % | s/str |
 |---|---|---|---|---|---|---|---|---|---|---|
-| foto | 3 | 98.90 | **0.269** | 5.3 | 96.5 | 95.6 | 6 | 5 | 93 / 92 / 63 | 7.1 |
-| sken | 3 | 96.06 | **2.056** | 20.1 | 89.2 | 84.0 | 13 | 9 | 77 / 77 / 76 | 5.1 |
-| **celkem** | 6 | 98.05 | **0.806** | 9.7 | 94.2 | 91.4 | 19 | 14 | 85 / 85 / 69 | 6.1 |
+| foto | 3 | 99.04 | **0.073** | 5.7 | 96.8 | 97.1 | 4 | 0 | 95 / 94 / 63 | 6.6 |
+| sken | 3 | 97.20 | **0.628** | 22.5 | 90.3 | 88.2 | 15 | 2 | 81 / 81 / 80 | 5.0 |
+| **celkem** | 6 | 98.49 | **0.240** | 10.9 | 94.8 | 93.8 | 19 | 2 | 88 / 88 / 71 | 5.8 |
+

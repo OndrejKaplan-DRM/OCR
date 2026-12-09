@@ -4,11 +4,9 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **Rychlá varianta (D-022):** hotovo 1,97× při kvalitě ~plného; 3× nesplněno (PP-OCR je podlaha). Rozhodne Ondřej:
-      držet 2×, nebo přidat „nejrychlejší“ s horší kvalitou. Okno: přepínač profilu (zatím jen CLI).
-- [ ] **Tiché chyby ze skutečných dokumentů** (`docs/MERENI_SKUTECNE.md`, měření 1 = 0,98 %), podle četnosti:
-      nula čtená jako písmeno „o“ v číselném sloupci (oba motory); desetinná čárka jako tečka na fotce („X,Y d“); vypadlá
-      hodnota v buňce na skenu (nepřečtený inkoust je jen příznak stránky, ne místa); í/ý bez čárky; rozmazaný sken.
+- [ ] **Zbylé tiché chyby skutečných dokumentů** (plný 0,24 %): í/ý bez čárky (oba motory shodně), tečka za zkratkou,
+      vypadlá hodnota s jednotkou na rozmazaném skenu. Kontrola háčků a čárek z obrazu (viz níže).
+- [ ] Okno: přepínač profilu plný/rychlý (zatím jen CLI `--profil`). Rychlý profil držet ~2× (Ondřej 2026-12-09).
 - [ ] Pravda pro notářský zápis str. 1 (španělsky; anglický překlad od Ondřeje pravdou být nemůže).
 - [ ] Ondřejovy dojmy z T460 (pošle později): výstup proti zdroji, srozumitelnost průchodu.
 - [ ] Notářská výplň „- - - -“ za textem: rozpoznat jako přerušovanou linku a ve výstupu ji kreslit (teď se ztrácí).
@@ -43,6 +41,8 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Hotovo
 
+- [x] 0.3.1 (2026-12-09): číslice bez čtení písmen (D-025), tichá chybovost skutečných dokumentů 0,81 → 0,24 %.
+- [x] 0.3.0 (2026-12-09): rychlý profil 2× (D-022), Tesseract bez alternativ (D-024).
 - [x] 2026-12-09: pravda 6 výplatních pásek (`OCR-testdata/pravda/*.grid`, ověřená součty a anglickými verzemi),
       `tests/bench_real.py`, měření 1 na skutečných dokumentech (`docs/MERENI_SKUTECNE.md`).
 - [x] 0.2.0 (2026-12-09): výstup sázený jako zdroj, průchod naživo a přehrání, lupa/pravítka/mřížka/vodítka, kontrolní součty,

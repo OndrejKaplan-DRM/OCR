@@ -360,9 +360,11 @@ def _dictionary(w: M.Word, valid) -> None:
     idx = [i for i, ch in enumerate(w.chars) if ch.state in (M.UNSURE, M.ONE)]
     if not idx or len(idx) > 3 or any(cls(w.chars[i].c) == "digit" for i in idx):
         return
+    if any(any(a and a[0].isdigit() for a, _p in w.chars[i].alts) for i in idx):
+        return                                         # druhý motor četl číslici („l|1“): číslice se slovníkem nerozhoduje
     core = [i for i, ch in enumerate(w.chars) if ch.c.isalpha()]
-    if not core:
-        return
+    if len(core) < 2:
+        return                                         # jedno písmeno je ve slovníku skoro vždy („P“, „l“): žádný důkaz
     lo, hi = core[0], core[-1] + 1                     # slovo bez interpunkce na krajích
     if any(i < lo or i >= hi for i in idx):
         return

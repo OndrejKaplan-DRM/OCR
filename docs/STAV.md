@@ -12,10 +12,14 @@ Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.
   v soukromém `OCR-testdata/pravda/*.grid`, ověřená součty a anglickými verzemi od Ondřeje (`reference_en/`).
 - **Tesseract bez alternativ LSTM** (D-024): lepší čtení na skutečných dokumentech i vymyšlených stranách.
 
-| Profil | skutečné dokumenty (6 stran) | vymyšlené strany (40) |
+| Profil (0.3.1) | skutečné dokumenty (6 stran) | vymyšlené strany (40) |
 |---|---|---|
-| plný | tichá chybovost 0,81 %, znaky 98,05 %, čísla 91,4 %, 6,1 s/str | tichá 1,50 %, znaky 97,63 %, 6,2 s/str |
-| rychlý | tichá 0,91 %, znaky 98,03 %, čísla 89,5 %, 3,1 s/str (1,97×) | tichá 2,07 %, znaky 97,07 %, 3,2 s/str (1,94×) |
+| plný | tichá chybovost **0,24 %**, znaky 98,49 %, čísla 93,8 %, 5,8 s/str | tichá 1,19 %, znaky 97,95 %, čísla 94,2 %, 5,3 s/str |
+| rychlý | tichá 0,45 %, znaky 98,35 %, čísla 90,1 %, 2,8 s/str (2,1×) | tichá 1,91 %, znaky 97,09 %, 2,8 s/str (1,9×) |
+
+0.3.1 (D-025): číslice bez čtení písmen (`core/digits.py`) – nula jako „o“, čárka jako tečka podle tvaru, osamocená
+písmena; buňka přečtená jen PP-OCR se neztratí; slovník nerozhoduje neshodu písmeno/číslice. Ondřejova volba
+2026-12-09: rychlý profil držet ~2× při kvalitě plného (3× za cenu horších čísel ne).
 
 Cíl Ondřeje „aspoň 3× rychlejší“ zatím nesplněn: podlahou je rozpoznávač PP-OCR (~1,5 s na stranu na 2 jádrech);
 varianta 3,3 s/str s Tesseractem jako jediným motorem měla tichou chybovost 1,83 % a čísla 83 % (D-022 doplněk).
@@ -86,13 +90,11 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-1. **Tiché chyby ze skutečných dokumentů** (`docs/MERENI_SKUTECNE.md`; rozbor soukromě `bench_real.py --show`), podle
-   četnosti: nula čtená jako písmeno „o“ v číselném sloupci skenu (oba motory shodně), desetinná čárka jako tečka na fotce
-   („X,Y d“), vypadlá hodnota v buňce skenu (nepřečtený inkoust je jen příznak stránky, ne místa), í/ý bez čárky
-   v PP-only čtení, rozmazaný sken. Po každé opravě `bench_real.py` (oba profily) + `bench.py`.
-2. **Rychlý profil k 3×** jen když Ondřej zvolí (viz poslední odpověď v chatu / volby v `docs/DECISIONS.md` D-022 doplněk):
-   jinak držet 2× při kvalitě plného. Nápady: PP-OCR jen na sporné řádky při spolehlivější jistotě Tesseractu (kalibrace
-   jistoty na pravdě), dvě vlákna Tesseractu fast.
+1. **Zbylé tiché chyby na skutečných dokumentech** (plný 0,24 %; rozbor soukromě `bench_real.py --show`): háčky a čárky
+   (í/ý bez čárky: „čislo“, „Přijmy“, „Použity“ – oba motory shodně), tečka za zkratkou („Prac.“, „hod.“, „Ost.“ bez
+   tečky), vypadlá hodnota s jednotkou na rozmazaném skenu. Nápady: počet háčků a čárek z obrazu proti textu (kontrola bez
+   čtení písmen, TODO), tečka za zkratkou podle malého kusu inkoustu za slovem.
+2. Vymyšlené strany (1,19 %): laboratoř (6,6 %), kopie kopie (2,3 %), zvlnění (1,9 %), vybledlé (1,8 %).
 3. Pravda pro notářský zápis str. 1 (španělsky, přepsat z obrazu; anglický překlad pravdou být nemůže).
-4. Dojmy z T460 (Ondřej pošle později): výstup proti zdroji, srozumitelnost průchodu, rychlost obou profilů.
-5. Napojení do PDF-boy až po splnění 0,1 % (volba 4a z 2026-12-08); rychlý profil je pro to připravený (`--profil rychly --json`).
+4. Přepínač profilu v okně (zatím jen `--profil` v příkazové řádce); dojmy z T460 (Ondřej pošle později).
+5. Napojení do PDF-boy až po splnění 0,1 % (volba 4a z 2026-12-08); rychlý profil je připravený (`--profil rychly --json`).

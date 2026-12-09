@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .. import paths
-from . import checks, layout, load, prep, sums, typo, vote
+from . import checks, digits, layout, load, prep, sums, typo, vote
 from . import model as M
 from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
@@ -144,6 +144,7 @@ def _merge_boxes(boxes, mark_boxes) -> list[tuple[int, int, int, int]]:
     return out
 
 
+ONLY_B = 0.6               # řádek, který Tesseract nepřečetl vůbec, PP-OCR aspoň s touto jistotou: vzít, ale ke kontrole
 LOW_AGREEMENT = 0.75       # rychlý profil: pod touto shodou motorů (vzpřímené strany 0,88–0,98) zkusit otočení podle OSD
 
 
@@ -222,6 +223,8 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
             words = vote.single_a(ra, crop.shape[0], SURE_A, DIGIT_A)
         elif rb is not None and not rb.text.strip() and (not ra or max(w.p for w in ra) < 0.75):
             continue                                       # B nečte nic, A nejistě: šum, šipka, okraj razítka (měření 3)
+        elif only_b(ra, rb):
+            words = vote.single_b(rb, crop.shape[0], None, sure=2.0, sure_digit=2.0)
         else:
             words = vote.merge_line(ra, rb, crop.shape[0], eng.tess.valid_word)
         if not words:
@@ -251,6 +254,7 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
     page.rules = [list(map(int, r)) for r in hs + vs]
     page.marks = [{"box": list(map(int, m.box)), "role": m.role} for m in shown]
     finish_page(page, text)
+    page.prep["cislice"] = digits.apply(page, text)        # písmena místo číslic, čárka/tečka podle tvaru
     sums.apply(page)
     say("kontroly", kontroly=page.checks)
     say("rozvrzeni", voditka=page.guides, bloky=[[b.kind, *b.box] for b in page.blocks],
@@ -326,6 +330,12 @@ def _read_fast(eng: Engines, crops: list, say):
                                                                value=255))
             say("cte_a", i=i, text=" ".join(w.text for w in reads_a[i]), ms=int(1000 * (time.perf_counter() - ta)))
     return reads_b, reads_a
+
+
+def only_b(ra, rb) -> bool:
+    """Tesseract nepřečetl nic, PP-OCR jistě: celá buňka („990“ na skenu) by jinak tiše zmizela (merge_line znak jen
+    u B nevkládá) → vzít čtení B, všechny znaky ke kontrole (skutečné dokumenty 2026-12-09)."""
+    return not ra and rb is not None and rb.score >= ONLY_B and any(c.isalnum() for c in rb.text)
 
 
 def disputed_a(ra, valid) -> bool:

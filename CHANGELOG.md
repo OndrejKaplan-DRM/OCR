@@ -1,5 +1,13 @@
 # Změny
 
+## 0.3.1 – tiché chyby v číslech (2026-12-09, večer)
+
+- **Číslice bez čtení písmen** (D-025): nula přečtená oběma motory jako písmeno „o“ v poli hodnoty, desetinná čárka
+  přečtená jako tečka (rozhoduje tvar v obraze), osamocená písmena ze zbytků linek – vše se opraví nebo označí ke kontrole.
+- Buňka, kterou přečetl jen druhý motor, se už neztratí (ukáže se ke kontrole); slovník nerozhoduje neshodu písmeno/číslice.
+- Skutečné dokumenty: tichá chybovost plný 0,81 → **0,24 %**, rychlý 0,91 → 0,45 %; čísla 91 → 94 %.
+  Vymyšlené strany: plný 1,50 → 1,19 %, rychlý 2,07 → 1,91 %.
+
 ## 0.3.0 – rychlý profil a měření na skutečných dokumentech (2026-12-09)
 
 - **Rychlý profil** (D-022, `--profil rychly`): oba motory s levnějším nastavením (Tesseract tessdata_fast, menší stránka

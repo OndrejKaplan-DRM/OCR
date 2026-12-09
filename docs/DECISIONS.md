@@ -74,3 +74,11 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   laboratoř, sklon 7°, zvlnění). **3× nedosaženo:** rozpoznávač PP-OCR (~1,5 s na stranu na 2 jádrech) je podlaha;
   Tesseract fast jako jediný motor s PP-OCR jen na sporné řádky dal 3,3 s, ale tichou chybovost 1,83 % a čísla 83 %.
   Volba profilu: `OCRboy-cli prevod … --profil rychly`, `tests/bench.py --profil rychly`, `tests/bench_real.py --profil rychly`.
+- **D-025 Číslice bez čtení písmen** (`core/digits.py`, 2026-12-09, Ondřejova volba „tiché chyby čísel“): kde se oba motory
+  spletou stejně, rozhoduje obraz nebo místo v řádku a znak je vždy ke kontrole. (1) o/O jako hodnota (konec řádku, před
+  jednotkou „h.“/„d.“) = 0; předložka „o“ před slovem nebo číslem zůstává. (2) Čárka/tečka mezi číslicemi podle hloubky
+  pod spodkem sousedních číslic (čárka ≥ 0,10 výšky číslic; účaří řádku z `typo` je na fotce příliš nepřesné).
+  (3) Samotné l/I/| na konci řádku a osamocené písmeno v řádku jen označit (zbytky linek). Spolu s tím: buňka, kterou
+  přečetl jen PP-OCR, se už neztratí (`pipeline.only_b`), a slovník nerozhoduje neshodu písmeno/číslice ani jednopísmenná
+  slova. Skutečné dokumenty (plný): tichá chybovost 0,806 → 0,240 %, čísla 91,4 → 93,8 %, tichá čísla 14 → 2;
+  vymyšlené: 1,504 → 1,192 %, žádná skupina horší; označeno 7,0 → 8,1 %.
