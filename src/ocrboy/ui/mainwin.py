@@ -91,7 +91,8 @@ class MainWindow(QMainWindow):
         A("pgprev", "Předchozí strana", "up", lambda: self.goto_page(self.page - 1), "PgUp")
         A("pgnext", "Další strana", "down", lambda: self.goto_page(self.page + 1), "PgDown")
         A("about", "O aplikaci", "info", self.about, "F1")
-        A("replay", "Přehrát průchod", "play", self.replay, "F6", "Přehrát zpomaleně, jak motory stránku četly (F6)", True)
+        A("replay", "Přehrát průchod", "play", self.replay, "F6", "Přehrát, jak motory stránku četly (F6)", True)
+        A("replay_slow", "Zpomaleně", "play", self.replay_slow, "Shift+F6", "Přehrát průchod zpomaleně (Shift+F6)", True)
         A("loupe", "Lupa", "loupe", self._overlays, "Ctrl+L", "Lupa na stejném místě vlevo i vpravo (Shift+kolečko = zvětšení)", True)
         A("rulers", "Pravítka", "ruler", self._overlays, None, "Pravítka v milimetrech na obou plochách", True)
         A("grid", "Mřížka", "grid", self._overlays, None, "Mřížka po 10 mm na obou plochách", True)
@@ -107,7 +108,7 @@ class MainWindow(QMainWindow):
                 "Ověřit": ["prev", "next", "ok", "fix", None, "voted", "counts", None, "loupe", "guides"],
                 "Export": ["docx", "xlsx", "txt", "md", "json", "copy"],
                 "Zobrazení": ["fitw", "fitp", "zin", "zout", None, "loupe", "rulers", "grid", "guides", "clean", None,
-                              "sync", "counts", "voted", None, "replay", None, "pgprev", "pgnext"],
+                              "sync", "counts", "voted", None, "replay", "replay_slow", None, "pgprev", "pgnext"],
                 "Nápověda": ["about"]}
         self.tabbar = QTabBar()
         self.tabbar.setObjectName("rezimy")
@@ -471,20 +472,27 @@ class MainWindow(QMainWindow):
             self.actions[k].setChecked(False)
         self._overlays()
 
-    def replay(self) -> None:
+    def replay(self) -> None:                     # sloty bez parametrů: triggered posílá stav zaškrtnutí
+        self._replay(False)
+
+    def replay_slow(self) -> None:
+        self._replay(True)
+
+    def _replay(self, slow: bool) -> None:
         if self.live.viz.replaying:
             self.live.stop_replay()
-            self.actions["replay"].setChecked(False)
-            self.show_page(self.page)
+            self._replay_done()
             return
         if not self.live.can_replay():
-            self.actions["replay"].setChecked(False)
+            self._replay_done()
             self.msg.setText("Průchod jde přehrát po rozpoznání souboru (záznam z posledního běhu).")
             return
-        self.live.replay(self.page, self._replay_done)
+        self.actions["replay_slow" if slow else "replay"].setChecked(True)
+        self.live.replay(self.page, self._replay_done, slow)
 
     def _replay_done(self) -> None:
-        self.actions["replay"].setChecked(False)
+        for k in ("replay", "replay_slow"):
+            self.actions[k].setChecked(False)
         self.show_page(self.page)
 
     def toggle_counts(self) -> None:
@@ -520,6 +528,7 @@ class MainWindow(QMainWindow):
             self.actions[k].setEnabled(has)
         self.actions["run"].setEnabled(bool(self.path) and not self.runner.running())
         self.actions["replay"].setEnabled(has and not self.runner.running())
+        self.actions["replay_slow"].setEnabled(has and not self.runner.running())
 
     # --- přetažení souboru ---------------------------------------------------------------------------------------
     def dragEnterEvent(self, e):

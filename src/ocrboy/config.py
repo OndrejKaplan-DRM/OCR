@@ -21,7 +21,8 @@ SCHEMA: dict[str, tuple] = {
     "ui.grid": (False, bool, None, None, "mřížka po 10 mm na obou plochách"),
     "ui.guides": (False, bool, None, None, "vodítka: zarovnání, účaří, bloky, nitkový kříž pod myší"),
     "ui.live": (True, bool, None, None, "průchod rozpoznáváním naživo (čtecí rámečky motorů)"),
-    "ui.replay_speed": (0.35, float, 0.1, 2.0, "rychlost přehrání průchodu (1 = skutečná)"),
+    "ui.replay_speed": (1.0, float, 0.1, 2.0, "rychlost přehrání průchodu F6 (1 = skutečná; Ondřej 2026-12-09)"),
+    "ui.replay_slow": (0.35, float, 0.05, 1.0, "rychlost zpomaleného přehrání Shift+F6"),
     "export.mark": (True, bool, None, None, "ve Wordu a Excelu podbarvit nejistá slova žlutě"),
     "recent": ([], list, None, None, "naposledy otevřené soubory"),
 }

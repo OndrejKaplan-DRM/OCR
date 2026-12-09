@@ -4,15 +4,16 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **Ondřejova zkouška 0.2.0 na T460** (zip z Releases): výstup jako zdroj, průchod naživo, lupa, vodítka. Neptat se na čísla.
-- [ ] **Pravda pro skutečné dokumenty** (`OCR-testdata/pravda/`) a `tests/bench_real.py`; začít výplatními páskami.
+- [ ] **Pravda pro výplatní pásky** (`OCR-testdata/pravda/`) a `tests/bench_real.py`; tichá chybovost na skutečných
+      dokumentech (Ondřejova volba 1a, 2026-12-09) – další sešna začíná tímto.
+- [ ] Ondřejovy dojmy z T460 (pošle později): výstup proti zdroji, srozumitelnost průchodu.
 - [ ] Notářská výplň „- - - -“ za textem: rozpoznat jako přerušovanou linku a ve výstupu ji kreslit (teď se ztrácí).
 - [ ] Zvýrazňovač: poznat žlutou plochu pod slovem a ve výstupu ji ukázat jako zvýraznění (teď se jen nebere jako razítko).
 - [ ] Sazba: patkové písmo zdroje poznat (patky na tazích) a kreslit patkovým; kurzíva; číslo vpravo zarovnané v buňce, když
       sloupec nemá ≥ 3 řádky pro vodítko.
 - [ ] Kontrolní součty: rozdíl (11 285 − 2 128 = 9 157), DPH (21 % ze základu), součin (hodiny × sazba); řádek „Celkem“, který
       nesedí, označit. Diakritika: počet háčků a čárek z obrazu proti textu (další kontrola bez čtení písmen).
-- [ ] Průchod naživo: volba rychlosti přehrání v okně (teď jen nastavení), krokování po událostech.
+- [ ] Průchod naživo: krokování po událostech (F6 = 1×, Shift+F6 = 0,35× hotovo).
 - [ ] Sazba: notář strana 2 má 10 drobných překryvů slov (hustý odstavec, čárky a pomlčky); řádky dvou sloupců, které rozvržení slilo do jednoho, kreslit po kusech (teď jen vlastní účaří slova).
 - [ ] Tiché chyby, které hlasování nevidí, protože se oba motory spletou stejně (měření 2): velká/malá písmena v neproporcionálním
       písmu („obálky c4“), ztracený první znak buňky („výrazňovač“), × čtené jako x. Nápady: třetí hlas jen pro sporná slova

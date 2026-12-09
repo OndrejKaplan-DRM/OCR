@@ -39,12 +39,13 @@ class Live(QObject):
     def can_replay(self) -> bool:
         return bool(self.win.runner.events) and not self.win.runner.running()
 
-    def replay(self, page: int, done) -> None:
-        """Průchod stránky `page` (od 0) znovu ze záznamu, zpomaleně podle nastavení (ui.replay_speed)."""
+    def replay(self, page: int, done, slow: bool = False) -> None:
+        """Průchod stránky `page` (od 0) znovu ze záznamu: F6 skutečnou rychlostí (ui.replay_speed, 1×),
+        Shift+F6 zpomaleně (ui.replay_slow, 0,35×)."""
         evs = [e for e in self.win.runner.events if e.get("strana") == page + 1]
         if not evs:
             return
-        speed = config.get("ui.replay_speed")
+        speed = config.get("ui.replay_slow" if slow else "ui.replay_speed")
         self.card.start(f"Přehrání průchodu ({speed:g}×) – {os.path.basename(self.win.path)}")
 
         def end():

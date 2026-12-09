@@ -10,7 +10,7 @@ Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.
   jedním měřítkem, úsek ±7 %; linky z obrazu. Snímky obou ploch bez okna: `python tests/snap.py SOUBOR --slozka OUT`.
 - **Průchod naživo a přehrání** (D-018): karta s kolečkem a jménem souboru, původní fotka s nalezeným listem, mapa detektoru,
   rámečky řádků, červený čtecí rámeček Tesseractu, modré dávky PP-OCR, text obou motorů vpravo, hlasování, kontroly, vodítka;
-  F6 přehraje průchod zpomaleně (`ui.replay_speed`, výchozí 0,35×).
+  F6 přehraje průchod skutečnou rychlostí, Shift+F6 zpomaleně (0,35×) – D-021.
 - **Lupa, pravítka, mřížka, vodítka, Čisté** zrcadlově na obou plochách (D-019).
 - **Kontrolní součty a číslice** (D-017): součty ve sloupcích, IČO, rodné číslo, účet, IBAN, data; panel Informace je vypíše,
   vodítka je orámují zeleně / červeně; počty znaků po řadách zrcadlově (vlevo z obrazu, vpravo výstup).
@@ -69,8 +69,8 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-1. **Ondřejova zkouška 0.2.0 na T460** (zip z Releases): vypadá výstup vpravo jako zdroj? Je průchod naživo srozumitelný
-   a není moc pomalý? Lupa, vodítka. Neptat se na čísla.
+1. **Ondřejova volba 1a (2026-12-09): pravda pro výplatní pásky a měření tiché chybovosti** – to je hlavní úkol další sešny.
+   Dojmy z T460 Ondřej pošle později (sedí pravá strana proti zdroji? je průchod srozumitelný?); neptat se na čísla.
 2. **Pravda pro Ondřejovy dokumenty** (`OCR-testdata`, klon přes `add_repo`, nejdřív ověřit `.private == true`): přepsat
    pravdu z obrazu (skill `ocr-skeny`, krok 6), začít výplatními páskami (3 strany, čísla); napsat `tests/bench_real.py`
    (cesta z `OCR_TESTDATA`, do repa OCR jen souhrnná čísla bez názvů) a změřit tichou chybovost na skutečných dokumentech.

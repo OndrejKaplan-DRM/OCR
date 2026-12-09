@@ -70,14 +70,15 @@ def test_full_flow_open_recognize_verify_fix_export(tmp_path, monkeypatch):
     w.clean_view()
     done = QEventLoop()
     from ocrboy import config
-    config.set("ui.replay_speed", 2.0)
-    w.actions["replay"].setChecked(True)
-    w.replay()
+    config.set("ui.replay_slow", 1.0)            # Shift+F6 = zpomaleně (v testu rychle)
+    w.actions["replay_slow"].trigger()
+    assert w.actions["replay_slow"].isChecked() and not w.actions["replay"].isChecked()
     assert w.live.viz.replaying
     w.live.viz.timers[-1].timeout.connect(lambda: QTimer.singleShot(50, done.quit))
     QTimer.singleShot(60000, done.quit)
     done.exec()
-    assert not w.live.viz.replaying and not w.actions["replay"].isChecked()
+    assert not w.live.viz.replaying and not w.actions["replay"].isChecked() and not w.actions["replay_slow"].isChecked()
+    assert config.get("ui.replay_speed") == 1.0                      # F6 skutečnou rychlostí (Ondřej 2026-12-09)
     assert w.out.words                                               # po přehrání zase hotová sazba
     if w._targets():
         w.focusNextPrevChild(True)                       # Tab

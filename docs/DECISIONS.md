@@ -51,3 +51,5 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
 - **D-019 Vrstvy zobrazení zrcadlově na obou plochách** (`ui/overlays.py`): lupa (Ctrl+L, Shift+kolečko), pravítka v mm,
   mřížka 10 mm, vodítka (zarovnání, účaří, bloky, kontroly, nitkový kříž); „Čisté“ vše vypne. Nic z toho není v exportu.
 - **D-020 Mezera za tečkou mezi číslicemi podle obrazu** (datum „20. 4. 2025“), za desetinnou čárkou nikdy (D-012 platí).
+- **D-021 Volby Ondřeje 2026-12-09:** průchod naživo vždy zapnutý (2a); přehrání F6 skutečnou rychlostí 1×, zpomalení
+  Shift+F6 0,35× (3c); další sešna = přepsat pravdu výplatních pásek a změřit na nich tichou chybovost (1a).

@@ -1,5 +1,9 @@
 # Změny
 
+## 0.2.1 – přehrání skutečnou rychlostí (2026-12-09)
+
+- F6 přehraje průchod skutečnou rychlostí (1×), Shift+F6 zpomaleně (0,35×, `ui.replay_slow`) – volba Ondřeje 3c.
+
 ## 0.2.0 – výstup jako zdroj, průchod naživo, kontrolní součty (2026-12-09)
 
 - **Výstup vpravo** se sází po řádcích: jedno písmo, společné účaří, pár velikostí na stránku z výšky malých písmen,
