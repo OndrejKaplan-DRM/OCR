@@ -46,13 +46,13 @@ def _atomic(path: str, writer) -> str:
     return path
 
 
-def convert(src: str, outdir: str | None, want: set[str], pages=None, progress=None) -> dict:
+def convert(src: str, outdir: str | None, want: set[str], pages=None, progress=None, profile: str = "plny") -> dict:
     from .core import pipeline
     from .export import docx_out, text_out, xlsx_out
     t = time.perf_counter()
     if progress:
         progress("motory")
-    eng = pipeline.Engines()
+    eng = pipeline.Engines(profile=profile)
     try:
         from .core import load
         sources = load.load(src, pages)
@@ -86,7 +86,8 @@ def convert(src: str, outdir: str | None, want: set[str], pages=None, progress=N
 def status() -> dict:
     from . import __version__, paths
     files = {}
-    for rel in ("tessdata/ces.traineddata", "tessdata/eng.traineddata", "tessdata/osd.traineddata", "paddle/latin_rec.onnx",
+    for rel in ("tessdata/ces.traineddata", "tessdata/eng.traineddata", "tessdata/osd.traineddata",
+                "tessdata_fast/ces.traineddata", "paddle/latin_rec.onnx",
                 "paddle/det_mobile.onnx"):
         p = os.path.join(paths.models_dir(), rel)
         files[rel] = os.path.getsize(p) if os.path.exists(p) else None
@@ -110,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--strany")
     pv.add_argument("--vystup")
     pv.add_argument("--proces", help="pro okno: model dokumentu do tohoto souboru, průběh na stdout")
+    pv.add_argument("--profil", choices=["plny", "rychly"], default="plny",
+                    help="plny = oba motory na každém řádku; rychly = asi 2× rychlejší (D-022), pro vložení do jiných nástrojů")
     sub.add_parser("stav", help="motory a modely")
     a = ap.parse_args(argv)
     if a.cmd == "stav":
@@ -122,10 +125,11 @@ def main(argv: list[str] | None = None) -> int:
         print("Soubor neexistuje:", a.soubor)
         return 1
     if a.proces:
-        return _process(a.soubor, a.proces, _pages(a.strany))
+        return _process(a.soubor, a.proces, _pages(a.strany), a.profil)
     want = {k for k in ("docx", "xlsx", "txt", "md", "json") if getattr(a, k)} or {"docx", "xlsx"}
     try:
-        res = convert(a.soubor, a.vystup, want, _pages(a.strany), progress=lambda m: print("…", m, flush=True))
+        res = convert(a.soubor, a.vystup, want, _pages(a.strany), progress=lambda m: print("…", m, flush=True),
+                      profile=a.profil)
     except Exception as e:                                   # chyba vstupu (heslo, poškozený soubor) → čitelná věta, kód 1
         print("Chyba:", e)
         return 1
@@ -133,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _process(src: str, out_json: str, pages) -> int:
+def _process(src: str, out_json: str, pages, profile: str = "plny") -> int:
     """Běh pro okno: průběh jako řádky JSON na stdout (a do prubeh.jsonl pro přehrání), model dokumentu a obrazy stran
     do složky vedle out_json. Obrazy v průběhu: původní stránka (zmenšená), upravená stránka, mapa detektoru."""
     import threading
@@ -158,7 +162,7 @@ def _process(src: str, out_json: str, pages) -> int:
             log.write(msg + "\n")
     try:
         say("motory")
-        eng = pipeline.Engines()
+        eng = pipeline.Engines(profile=profile)
         sources = load.load(src, pages)
         doc = M.Document(src, engines=eng.info())
         say("nacteno", stran=len(sources), soubor=os.path.basename(src), velikost=os.path.getsize(src))

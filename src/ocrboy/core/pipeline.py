@@ -4,6 +4,7 @@ Motory se vytvoří jednou (`Engines`) a čtou stránku po stránce. Tesseract a
 (obě knihovny pouštějí GIL), takže na dvou jádrech T460 je stránka zhruba tak rychlá jako pomalejší z motorů."""
 from __future__ import annotations
 
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -17,12 +18,33 @@ from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
 
 PAD_A = 10                 # bílý okraj výřezu pro Tesseract (PP chce těsný výřez, Tesseract trochu okraje)
+FAST_SURE = 0.90           # primár „pp“: řádek bez znaku pod touto jistotou PP-OCR čte jen PP-OCR …
+FAST_DIGIT = 0.98          # … a bez číslice pod touto jistotou (číslice se nerozhodují potichu)
+SURE_A = 0.90              # primár „tess“: totéž pro jistotu znaku Tesseractu
+DIGIT_A = 0.95
+# Profily (D-022). target_h = výška písma po zvětšení stránky; det_char = výška písma pro detektor (None = obraz do 2048 bodů);
+# tess = sada Tesseractu; primar = kdo čte každý řádek („oba“; „pp“ nebo „tess“ = druhý motor jen na sporných řádcích);
+# zkouska = otočení a sklon se zkouškou čtením (plný) nebo podle jistoty OSD a úhlu (rychlý).
+PROFILES = {
+    "plny": {"target_h": 32.0, "det_char": None, "tess": "best", "choices": False, "primar": "oba", "zkouska": True},
+    "rychly": {"target_h": 24.0, "det_char": 16.0, "tess": "fast", "choices": False, "primar": "oba", "zkouska": False},
+}
 
 
 class Engines:
-    def __init__(self, lang: str = "ces", threads: int = 2):
+    """profile „plny“: oba motory na každém řádku; „rychly“ (D-022): PP-OCR na všem, Tesseract jen na sporných řádcích,
+    detekce na menším obraze, sklon a otočení bez zkoušky čtením."""
+
+    def __init__(self, lang: str = "ces", threads: int = 2, profile: str = "plny"):
+        if profile not in PROFILES:
+            raise ValueError(f"neznámý profil {profile!r}")
+        self.profile = profile
+        self.cfg = dict(PROFILES[profile])
         self.tessdata = paths.tessdata()
-        self.tess = Tess(self.tessdata, lang)
+        fast_dir = paths.tessdata_fast()
+        use_fast = self.cfg["tess"] == "fast" and os.path.isfile(os.path.join(fast_dir, lang + ".traineddata"))
+        self.tess = Tess(fast_dir if use_fast else self.tessdata, lang, self.cfg["choices"])
+        self.tess_set = "tessdata_fast" if use_fast else "tessdata_best"
         self.det = Detector(paths.paddle(""), threads)
         self.rec = Recognizer(paths.paddle(""), threads)
         self.pool = ThreadPoolExecutor(2)
@@ -30,8 +52,8 @@ class Engines:
 
     def info(self) -> dict:
         import tesserocr
-        return {"A": f"Tesseract {tesserocr.tesseract_version().split()[1]} tessdata_best {self.lang}",
-                "B": "PP-OCRv5 latin mobile (ONNX)", "detekce": "PP-OCRv5 mobile det (ONNX)"}
+        return {"A": f"Tesseract {tesserocr.tesseract_version().split()[1]} {self.tess_set} {self.lang}",
+                "B": "PP-OCRv5 latin mobile (ONNX)", "detekce": "PP-OCRv5 mobile det (ONNX)", "profil": self.profile}
 
     def close(self) -> None:
         self.pool.shutdown()
@@ -72,7 +94,7 @@ def _decide_skew(p: prep.Prepared, eng: Engines) -> prep.Prepared:
     a = p.info.get("sklon", 0.0)
     if abs(a) < 0.15:
         return p
-    if abs(a) >= 1.0:                       # zřetelný sklon rovnat vždy (šikmé řádky kazí výřezy řádků víc než převzorkování)
+    if abs(a) >= 1.0 or not eng.cfg["zkouska"]:  # zřetelný sklon rovnat vždy (šikmé řádky kazí výřezy víc než převzorkování)
         return prep.apply_skew(p, a)
     ch = p.info.get("vyska_tahu") or 30
     before = _strip_score(eng, p.gray, ch)
@@ -122,15 +144,32 @@ def _merge_boxes(boxes, mark_boxes) -> list[tuple[int, int, int, int]]:
     return out
 
 
+LOW_AGREEMENT = 0.75       # rychlý profil: pod touto shodou motorů (vzpřímené strany 0,88–0,98) zkusit otočení podle OSD
+
+
 def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Prepared]:
-    """say(druh, **údaje) hlásí průběh (okno ho kreslí jako čtecí rámečky; data jsou souřadnice upravené stránky)."""
+    """say(druh, **údaje) hlásí průběh (okno ho kreslí jako čtecí rámečky; data jsou souřadnice upravené stránky).
+    Rychlý profil vynechá určení otočení (OSD, 0,4 s na stranu); otočenou stránku pozná až podle nízké shody motorů
+    a přečte ji znovu s OSD."""
+    if eng.cfg["zkouska"]:
+        return _run_page(src, eng, say, True)
+    page, p = _run_page(src, eng, say, False)
+    if page.stats.get("shoda", 1.0) < LOW_AGREEMENT:
+        page2, p2 = _run_page(src, eng, say, True)
+        if page2.prep.get("osd", [0])[0] and page2.stats.get("shoda", 0.0) > page.stats.get("shoda", 0.0):
+            return page2, p2
+    return page, p
+
+
+def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, prep.Prepared]:
     t0 = time.perf_counter()
     say = say or (lambda *_a, **_k: None)
     times: dict[str, float] = {}
     def choose(a, b) -> bool:
         ch = prep.char_height(a) or 32
         return _strip_score(eng, b, ch) > _strip_score(eng, a, ch) + 0.02
-    p = prep.prepare(src.rgb, src.dpi, eng.tessdata, choose, say)
+    cfg = eng.cfg
+    p = prep.prepare(src.rgb, src.dpi, eng.tessdata, choose if cfg["zkouska"] else None, say, cfg["target_h"], osd)
     times["predúprava"] = time.perf_counter() - t0
     t = time.perf_counter()
     p = _decide_skew(p, eng)
@@ -138,7 +177,7 @@ def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Pre
     say("upraveno", obraz=p.rgb, kroky=list(p.info.get("kroky", [])), sklon=p.info.get("sklon", 0.0))
     t = time.perf_counter()
     line_h = (p.info.get("vyska_tahu") or 30) * 1.6
-    marks, mmask = checks.colored_marks(p.rgb, line_h)
+    marks, mmask = _marks(p.rgb, line_h, cfg["zkouska"])
     text = p.gray.copy()
     text[mmask > 0] = 255                                 # barevný inkoust pryč (černý tisk pod razítkem zůstane)
     hs, vs, rmask = checks.rules(text, line_h)
@@ -152,7 +191,9 @@ def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Pre
     say("znacky", znacky=[[*m.box, m.role] for m in marks if m.role != "edge"], linky=[list(r) for r in hs + vs],
         policka=[list(b) for b, _on in boxes_cb])
     t = time.perf_counter()
-    boxes = eng.det.boxes(text)
+    ch = p.info.get("vyska_tahu") or cfg["target_h"]
+    eng.det.long_side = int(np.clip(max(text.shape) * cfg["det_char"] / ch, 960, 2048)) if cfg["det_char"] else 2048
+    boxes = _detect(eng, text, cfg["zkouska"])
     boxes = _merge_boxes(boxes, [m.box for m in marks])
     boxes.sort(key=lambda b: ((b[1] + b[3]) // 2, b[0]))
     times["detekce"] = time.perf_counter() - t
@@ -161,26 +202,28 @@ def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Pre
     t = time.perf_counter()
     cboxes = _pad_all(boxes, text.shape)                 # výřezy s okrajem; geometrie řádku zůstává z detektoru
     crops = [text[b[1]:b[3], b[0]:b[2]] for b in cboxes]
-    fut_b = eng.pool.submit(eng.rec.read, crops, 8,
-                            lambda idx, rs: say("cte_b", radky=idx, texty=[r.text if r else "" for r in rs]))
-    reads_a = []
-    for i, c in enumerate(crops):
-        ta = time.perf_counter()
-        r = eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT, value=255))
-        reads_a.append(r)
-        say("cte_a", i=i, text=" ".join(w.text for w in r), ms=int(1000 * (time.perf_counter() - ta)))
-    reads_b = fut_b.result()
+    if cfg["primar"] == "pp":
+        reads_b, reads_a = _read_fast(eng, crops, say)
+    elif cfg["primar"] == "tess":
+        reads_b, reads_a = _read_tess_first(eng, crops, say)
+    else:
+        reads_b, reads_a = _read_both(eng, crops, say)
     times["motory"] = time.perf_counter() - t
     t = time.perf_counter()
     page = M.Page(src.index, p.gray.shape[1], p.gray.shape[0], p.dpi, prep=p.info)
     for k, (b0, b, crop, ra, rb) in enumerate(zip(boxes, cboxes, crops, reads_a, reads_b)):
-        for w in ra:                                    # souřadnice výřezu A → výřezu B
+        for w in ra or []:                              # souřadnice výřezu A → výřezu B
             w.box = (w.box[0] - PAD_A, w.box[1] - PAD_A, w.box[2] - PAD_A, w.box[3] - PAD_A)
             for ch in w.chars:
                 ch.box = (ch.box[0] - PAD_A, ch.box[1] - PAD_A, ch.box[2] - PAD_A, ch.box[3] - PAD_A)
-        if rb is not None and not rb.text.strip() and (not ra or max(w.p for w in ra) < 0.75):
+        if ra is None:                                     # rychlý profil: řádek jen z PP-OCR (jistý, bez sporných číslic)
+            words = vote.single_b(rb, crop.shape[0], eng.tess.valid_word) if rb is not None else []
+        elif rb is None and cfg["primar"] == "tess":       # rychlý profil: řádek jen z Tesseractu (jistý)
+            words = vote.single_a(ra, crop.shape[0], SURE_A, DIGIT_A)
+        elif rb is not None and not rb.text.strip() and (not ra or max(w.p for w in ra) < 0.75):
             continue                                       # B nečte nic, A nejistě: šum, šipka, okraj razítka (měření 3)
-        words = vote.merge_line(ra, rb, crop.shape[0], eng.tess.valid_word)
+        else:
+            words = vote.merge_line(ra, rb, crop.shape[0], eng.tess.valid_word)
         if not words:
             continue
         for w in words:
@@ -190,7 +233,7 @@ def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Pre
         ln = M.Line(_union(b0, words), words, size=_font_pt(words, b0, p.dpi))
         ln.ink = checks.glyph_count(crop)
         n = sum(len(w.text) for w in words)
-        n_a = sum(len(w.text) for w in ra)
+        n_a = sum(len(w.text) for w in ra) if ra is not None else n
         n_b = len(rb.text.replace(" ", "")) if rb is not None else n
         flag = _count_flag(ln.ink, n, n_a, n_b)
         if flag:
@@ -216,6 +259,106 @@ def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Pre
     page.times = {k: round(v, 2) for k, v in times.items()}
     page.stats = stats(page)
     return page, p
+
+
+def _detect(eng: Engines, text: np.ndarray, full: bool) -> list[tuple[int, int, int, int]]:
+    """Detekce řádků. Rychlý profil ji pouští jen na obdélník s inkoustem (výplatní páska nahoře na prázdné A4:
+    detektor jinak počítá i prázdný papír, čas roste s plochou)."""
+    if full:
+        return eng.det.boxes(text)
+    k = 8
+    small = text[::k, ::k]
+    ys, xs = np.nonzero(small < 160)
+    if ys.size < 50:
+        return eng.det.boxes(text)
+    pad = 6 * k
+    y0, y1 = max(0, int(ys.min()) * k - pad), min(text.shape[0], int(ys.max() + 1) * k + pad)
+    x0, x1 = max(0, int(xs.min()) * k - pad), min(text.shape[1], int(xs.max() + 1) * k + pad)
+    if (y1 - y0) * (x1 - x0) > 0.8 * text.size:
+        return eng.det.boxes(text)
+    long_side = eng.det.long_side
+    eng.det.long_side = max(256, int(long_side * max(y1 - y0, x1 - x0) / max(text.shape)))   # stejné měřítko jako celá strana
+    try:
+        boxes = eng.det.boxes(np.ascontiguousarray(text[y0:y1, x0:x1]))
+    finally:
+        eng.det.long_side = long_side
+    return [(b[0] + x0, b[1] + y0, b[2] + x0, b[3] + y0) for b in boxes]
+
+
+def _marks(rgb: np.ndarray, line_h: float, full: bool):
+    """Barevné značky; rychlý profil je hledá v polovičním rozlišení (maska se zvětší zpět)."""
+    if full or min(rgb.shape[:2]) < 800:
+        return checks.colored_marks(rgb, line_h)
+    marks, mask = checks.colored_marks(np.ascontiguousarray(rgb[::2, ::2]), line_h / 2)
+    for m in marks:
+        m.box = tuple(int(v * 2) for v in m.box)
+    mask = cv2.resize(mask, (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_NEAREST)
+    return marks, mask
+
+
+def _read_both(eng: Engines, crops: list, say):
+    """Plný profil: PP-OCR ve vlákně po dávkách, Tesseract řádek po řádku v hlavním vlákně (obě knihovny pouštějí GIL)."""
+    fut_b = eng.pool.submit(eng.rec.read, crops, 8,
+                            lambda idx, rs: say("cte_b", radky=idx, texty=[r.text if r else "" for r in rs]))
+    reads_a = []
+    for i, c in enumerate(crops):
+        ta = time.perf_counter()
+        r = eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT, value=255))
+        reads_a.append(r)
+        say("cte_a", i=i, text=" ".join(w.text for w in r), ms=int(1000 * (time.perf_counter() - ta)))
+    return fut_b.result(), reads_a
+
+
+def needs_second(rb) -> bool:
+    """Rychlý profil: řádek jde i Tesseractu, když ho PP-OCR nepřečetl, má nejistý znak nebo nejistou číslici."""
+    if rb is None or not rb.text.strip():
+        return True
+    return any(c.p < FAST_SURE or (c.c.isdigit() and c.p < FAST_DIGIT) for c in rb.chars)
+
+
+def _read_fast(eng: Engines, crops: list, say):
+    reads_b = eng.rec.read(crops, 16, lambda idx, rs: say("cte_b", radky=idx, texty=[r.text if r else "" for r in rs]))
+    reads_a: list = [None] * len(crops)
+    for i, (c, rb) in enumerate(zip(crops, reads_b)):
+        if needs_second(rb):
+            ta = time.perf_counter()
+            reads_a[i] = eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT,
+                                                               value=255))
+            say("cte_a", i=i, text=" ".join(w.text for w in reads_a[i]), ms=int(1000 * (time.perf_counter() - ta)))
+    return reads_b, reads_a
+
+
+def disputed_a(ra, valid) -> bool:
+    """Primár „tess“: řádek jde i PP-OCR, když ho Tesseract nepřečetl, má nejistý znak, nejistou číslici, slovo mimo
+    slovník (háčky a čárky: „čislo“) nebo slovo míchající číslice s písmeny („7o0“)."""
+    if not ra:
+        return True
+    for w in ra:
+        if any(c.p < SURE_A or (c.c.isdigit() and c.p < DIGIT_A) for c in w.chars):
+            return True
+        core = w.text.strip(".,;:()[]\"'„“-–")
+        if any(ch.isdigit() for ch in core) and any(ch.isalpha() for ch in core) and not core[-1:].isalpha():
+            return True
+        if len(core) >= 3 and core.isalpha() and not valid(core):
+            return True
+    return False
+
+
+def _read_tess_first(eng: Engines, crops: list, say):
+    reads_a = []
+    for i, c in enumerate(crops):
+        ta = time.perf_counter()
+        reads_a.append(eng.tess.read_line(cv2.copyMakeBorder(c, PAD_A, PAD_A, PAD_A, PAD_A, cv2.BORDER_CONSTANT,
+                                                             value=255)))
+        say("cte_a", i=i, text=" ".join(w.text for w in reads_a[-1]), ms=int(1000 * (time.perf_counter() - ta)))
+    need = [i for i, ra in enumerate(reads_a) if disputed_a(ra, eng.tess.valid_word)]
+    reads_b: list = [None] * len(crops)
+    if need:
+        got = eng.rec.read([crops[i] for i in need], 16,
+                           lambda idx, rs: say("cte_b", radky=[need[j] for j in idx], texty=[r.text if r else "" for r in rs]))
+        for i, rb in zip(need, got):
+            reads_b[i] = rb
+    return reads_b, reads_a
 
 
 def finish_page(page: M.Page, text: np.ndarray) -> None:

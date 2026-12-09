@@ -1,5 +1,15 @@
 # Změny
 
+## 0.3.0 – rychlý profil a měření na skutečných dokumentech (2026-12-09)
+
+- **Rychlý profil** (D-022, `--profil rychly`): oba motory s levnějším nastavením (Tesseract tessdata_fast, menší stránka
+  a detekce jen v obdélníku s inkoustem, značky v polovičním rozlišení, otočení jen při nízké shodě motorů). Na skutečných
+  dokumentech 1,97× rychlejší (6,1 → 3,1 s na stranu) při znacích 98,0 %, slovech 94,0 % a číslech 89,5 % (plný 98,1 / 94,2
+  / 91,4 %). Pro vložení do dalších nástrojů: `OCRboy-cli prevod soubor --profil rychly --json`.
+- **Tesseract bez alternativ LSTM** (D-024): na skutečných dokumentech tichá chybovost 0,98 → 0,81 %, čísla 88 → 91 %.
+- **Měření na skutečných dokumentech** (`tests/bench_real.py`, D-023): ručně ověřená pravda 6 výplatních pásek v soukromém
+  repu, souhrn bez názvů v `docs/MERENI_SKUTECNE.md`; `tests/bench.py --profil rychly` → `docs/MERENI_RYCHLY.md`.
+
 ## 0.2.1 – přehrání skutečnou rychlostí (2026-12-09)
 
 - F6 přehraje průchod skutečnou rychlostí (1×), Shift+F6 zpomaleně (0,35×, `ui.replay_slow`) – volba Ondřeje 3c.

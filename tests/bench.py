@@ -4,6 +4,8 @@
     python tests/bench.py --plna                # všechny (240 případů)
     python tests/bench.py --kalibrace           # naučí dvojice neshod motorů → src/ocrboy/data/pairs.json
     python tests/bench.py --jen tabulka/sans/foto   # jeden případ s výpisem nejistých a chybných míst
+    python tests/bench.py --profil rychly       # rychlý profil (D-022) → docs/MERENI_RYCHLY.md
+    python tests/bench.py --vystup SOUBOR       # zapsat jinam (pokusy, aby nepřepsaly docs/MERENI.md)
 
 Kalibrace se učí na písmech dejavu a mono a měří na sans a serif (nepřekrývají se), aby měření nebylo naučené na sebe."""
 from __future__ import annotations
@@ -105,7 +107,8 @@ def report(rows, path, note):
 
 def main() -> int:
     args = sys.argv[1:]
-    eng = pipeline.Engines()
+    profile = args[args.index("--profil") + 1] if "--profil" in args else "plny"
+    eng = pipeline.Engines(profile=profile)
     if "--jen" in args:
         kind, fam, dmg = args[args.index("--jen") + 1].split("/")
         run_cases([(kind, fam, dmg)], eng, verbose=True)
@@ -132,8 +135,12 @@ def main() -> int:
     note = (f"Vygenerováno `python tests/bench.py{' --plna' if full else ''}` dne {time.strftime('%Y-%m-%d %H:%M')}; "
             "stránky z `tests/gen_cases.py`, poškození z `tests/damage.py`. Jsou to vymyšlené dokumenty – skutečné skeny "
             "mají jiná písma, razítka přes text a ruční poznámky.")
-    report(rows, os.path.join(ROOT, "docs", "MERENI.md"), note)
-    print(open(os.path.join(ROOT, "docs", "MERENI.md"), encoding="utf-8").read()[:1500])
+    out = (args[args.index("--vystup") + 1] if "--vystup" in args
+           else os.path.join(ROOT, "docs", "MERENI.md" if profile == "plny" else "MERENI_RYCHLY.md"))
+    if profile != "plny":
+        note = f"Profil **{profile}** (D-022). " + note
+    report(rows, out, note)
+    print(open(out, encoding="utf-8").read()[:1500])
     return 0
 
 

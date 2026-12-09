@@ -63,3 +63,14 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   bez názvů a obsahu. Tichá chybovost se tu počítá **po slovech** (shodná slova, pak párování nejpodobnějších, zbytek
   chybí / navíc), ne zarovnáním po řádcích jako u vymyšlených stran: formulář na fotce se rozpadá na řádky jinak než pravda
   a zarovnání po řádcích počítalo sousední slova jako chyby (sken 11,5 % místo 0,34 %). Mezery se nepočítají.
+- **D-024 Tesseract bez alternativ LSTM** (`lstm_choice_mode 0`) v obou profilech (2026-12-09): alternativy měnily i hlavní
+  čtení. Skutečné dokumenty: tichá chybovost 0,977 → 0,806 %, čísla 88,0 → 91,4 %, slova F1 93,3 → 94,2 %; vymyšlené
+  strany: tichá 1,530 → 1,504 %, čísla beze změny. Hlasování bere alternativy z PP-OCR.
+- **D-022 doplněk – rychlý profil, výsledek 2026-12-09:** oba motory zůstávají (číslice se dál nerozhodují potichu), levnější
+  je nastavení: Tesseract `tessdata_fast`, stránka na 24 px písma, detektor na 16 px písma a jen v obdélníku s inkoustem,
+  barevné značky v polovičním rozlišení, sklon bez zkoušky čtením, určení otočení (OSD) jen když shoda motorů klesne pod
+  0,75. **1,97× rychlejší** na skutečných dokumentech (6,1 → 3,1 s/str), 1,94× na vymyšlených (6,2 → 3,2 s/str); kvalita
+  proti plnému: znaky 100 %, slova F1 99,8 %, čísla 97,9 %, tichá chybovost 0,91 vs 0,81 % (vymyšlené 2,07 vs 1,50 %:
+  laboratoř, sklon 7°, zvlnění). **3× nedosaženo:** rozpoznávač PP-OCR (~1,5 s na stranu na 2 jádrech) je podlaha;
+  Tesseract fast jako jediný motor s PP-OCR jen na sporné řádky dal 3,3 s, ale tichou chybovost 1,83 % a čísla 83 %.
+  Volba profilu: `OCRboy-cli prevod … --profil rychly`, `tests/bench.py --profil rychly`, `tests/bench_real.py --profil rychly`.

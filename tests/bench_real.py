@@ -221,7 +221,7 @@ def read_page(pdf: str, page_no: int, profile: str, fresh: bool):
     src = load.load(pdf, [page_no - 1])[0]
     eng = engines(profile)
     t = time.perf_counter()
-    page, p = pipeline.run_page(src, eng) if profile == "plny" else pipeline.run_page(src, eng, profile=profile)
+    page, p = pipeline.run_page(src, eng)                # profil nese eng (Engines(profile=…))
     secs = time.perf_counter() - t
     with open(pk, "wb") as f:
         pickle.dump((page, secs), f)

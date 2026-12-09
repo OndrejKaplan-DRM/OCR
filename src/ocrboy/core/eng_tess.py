@@ -29,12 +29,13 @@ class TWord:
 
 
 class Tess:
-    def __init__(self, tessdata: str, lang: str = "ces"):
+    def __init__(self, tessdata: str, lang: str = "ces", choices: bool = True):
         import tesserocr
         self.t = tesserocr
         self.api = tesserocr.PyTessBaseAPI(path=tessdata, lang=lang, psm=tesserocr.PSM.SINGLE_LINE,
                                            oem=tesserocr.OEM.LSTM_ONLY,
-                                           variables={"lstm_choice_mode": "2", "preserve_interword_spaces": "0"})
+                                           variables={"lstm_choice_mode": "2" if choices else "0",
+                                                      "preserve_interword_spaces": "0"})
 
     def close(self) -> None:
         self.api.End()

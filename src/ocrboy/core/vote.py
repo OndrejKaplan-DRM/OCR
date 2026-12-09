@@ -273,6 +273,34 @@ def merge_line(words_a, read_b, height: int, valid_word=None) -> list[M.Word]:
     return words
 
 
+def single_b(read_b, height: int, valid_word=None, sure: float = 0.90, sure_digit: float = 0.98) -> list[M.Word]:
+    """Rychlý profil (D-022): řádek přečtený jen PP-OCR. Do sem jdou jen řádky bez nejistého znaku (pipeline.needs_second),
+    pojistka: znak pod mezí jistoty (číslice přísněji) je nejistý."""
+    chars: list[M.Char] = []
+    for t in tokens_b(read_b, height):
+        if t.c == " ":
+            if chars and chars[-1].c != " ":
+                chars.append(M.Char(" ", t.box, M.OK))
+            continue
+        need = sure_digit if t.c.isdigit() else sure
+        chars.append(M.Char(t.c, tuple(int(v) for v in t.box), M.OK if t.p >= need else M.UNSURE, t.alts))
+    words = _words(chars, [(False, False)] * len(chars))
+    if valid_word is not None:
+        for w in words:
+            _dictionary(w, valid_word)
+    return words
+
+
+def single_a(words_a, height: int, sure: float = 0.90, sure_digit: float = 0.95) -> list[M.Word]:
+    """Rychlý profil, primár „tess“: řádek přečtený jen Tesseractem (pipeline.disputed_a ho shledal jistým)."""
+    out = []
+    for w in words_a:
+        chars = [M.Char(NORM.get(c.c, c.c), tuple(int(v) for v in c.box),
+                        M.OK if c.p >= (sure_digit if c.c.isdigit() else sure) else M.UNSURE, c.alts) for c in w.chars]
+        out.append(M.Word("".join(c.c for c in chars), tuple(int(v) for v in w.box), chars, 1.0, w.bold, w.italic))
+    return out
+
+
 def _spaces_from_image(chars: list[M.Char], cw: float) -> None:
     """Mezera, kterou vidí jen jeden motor: platí, když je mezi sousedními znaky v obraze mezera aspoň 0,3 šířky znaku.
     Uvnitř čísla přísněji (neoznačená mezera navíc nebo chybějící je tichá chyba v čísle): za desetinnou čárkou mezi

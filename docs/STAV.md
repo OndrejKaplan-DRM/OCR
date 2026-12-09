@@ -3,6 +3,23 @@
 Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
 Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
 
+## Verze 0.3.0 – co přibylo (2026-12-09, odpoledne)
+
+- **Dvě varianty jednoho jádra** (D-022, Ondřejovo zadání v `docs/ZADANI.md`): profil `plny` (oba motory na každém řádku,
+  zkoušky čtením, průchod naživo) a `rychly` (tessdata_fast, menší stránka, detekce jen v obdélníku s inkoustem, OSD jen při
+  nízké shodě motorů). CLI `--profil rychly`; okno zatím vždy plné.
+- **Měření na skutečných dokumentech** (`tests/bench_real.py`, D-023): pravda 6 výplatních pásek (3 skeny, 3 fotky)
+  v soukromém `OCR-testdata/pravda/*.grid`, ověřená součty a anglickými verzemi od Ondřeje (`reference_en/`).
+- **Tesseract bez alternativ LSTM** (D-024): lepší čtení na skutečných dokumentech i vymyšlených stranách.
+
+| Profil | skutečné dokumenty (6 stran) | vymyšlené strany (40) |
+|---|---|---|
+| plný | tichá chybovost 0,81 %, znaky 98,05 %, čísla 91,4 %, 6,1 s/str | tichá 1,50 %, znaky 97,63 %, 6,2 s/str |
+| rychlý | tichá 0,91 %, znaky 98,03 %, čísla 89,5 %, 3,1 s/str (1,97×) | tichá 2,07 %, znaky 97,07 %, 3,2 s/str (1,94×) |
+
+Cíl Ondřeje „aspoň 3× rychlejší“ zatím nesplněn: podlahou je rozpoznávač PP-OCR (~1,5 s na stranu na 2 jádrech);
+varianta 3,3 s/str s Tesseractem jako jediným motorem měla tichou chybovost 1,83 % a čísla 83 % (D-022 doplněk).
+
 ## Verze 0.2.0 – co přibylo (2026-12-09)
 
 - **Výstup vpravo jako zdroj** (D-015): `core/typo.py` měří ze spojitých tahů účaří, výšku malých písmen, třídy velikostí
@@ -69,15 +86,13 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-1. **Ondřejova volba 1a (2026-12-09): pravda pro výplatní pásky a měření tiché chybovosti** – to je hlavní úkol další sešny.
-   Dojmy z T460 Ondřej pošle později (sedí pravá strana proti zdroji? je průchod srozumitelný?); neptat se na čísla.
-2. **Pravda pro Ondřejovy dokumenty** (`OCR-testdata`, klon přes `add_repo`, nejdřív ověřit `.private == true`): přepsat
-   pravdu z obrazu (skill `ocr-skeny`, krok 6), začít výplatními páskami (3 strany, čísla); napsat `tests/bench_real.py`
-   (cesta z `OCR_TESTDATA`, do repa OCR jen souhrnná čísla bez názvů) a změřit tichou chybovost na skutečných dokumentech.
-   Souběžná sešna PDF-boy už měla na týchž 7 dokumentech ručně přepsanou pravdu a skript `tests/real_bench.py`
-   (OCR-boy: slova F1 93,8 %, PDF-boy 93,0 %; viz PDF-boy `docs/SYNC_OCR.md`). Pravdu po sešně smazala → převzít formát
-   a skript, pravdu přepsat znovu do `OCR-testdata/pravda/`.
-3. **Z vad skutečných dokumentů nové druhy v `tests/gen_cases.py`:** výplatní páska (husté tabulky čísel, zvýrazňovač, čárový
-   kód), notářský zápis (výplň „- - -“ – teď se čte jako linka nebo se ztrácí, v TODO), sken z Adobe Scan.
-4. Pak TODO podle přínosu: tiché chyby, které vidí oba motory stejně (třetí hlas jen pro sporná slova), laboratorní tabulky,
-   kopie kopie.
+1. **Tiché chyby ze skutečných dokumentů** (`docs/MERENI_SKUTECNE.md`; rozbor soukromě `bench_real.py --show`), podle
+   četnosti: nula čtená jako písmeno „o“ v číselném sloupci skenu (oba motory shodně), desetinná čárka jako tečka na fotce
+   („X,Y d“), vypadlá hodnota v buňce skenu (nepřečtený inkoust je jen příznak stránky, ne místa), í/ý bez čárky
+   v PP-only čtení, rozmazaný sken. Po každé opravě `bench_real.py` (oba profily) + `bench.py`.
+2. **Rychlý profil k 3×** jen když Ondřej zvolí (viz poslední odpověď v chatu / volby v `docs/DECISIONS.md` D-022 doplněk):
+   jinak držet 2× při kvalitě plného. Nápady: PP-OCR jen na sporné řádky při spolehlivější jistotě Tesseractu (kalibrace
+   jistoty na pravdě), dvě vlákna Tesseractu fast.
+3. Pravda pro notářský zápis str. 1 (španělsky, přepsat z obrazu; anglický překlad pravdou být nemůže).
+4. Dojmy z T460 (Ondřej pošle později): výstup proti zdroji, srozumitelnost průchodu, rychlost obou profilů.
+5. Napojení do PDF-boy až po splnění 0,1 % (volba 4a z 2026-12-08); rychlý profil je pro to připravený (`--profil rychly --json`).

@@ -110,8 +110,8 @@ MAX_PIXELS = 40e6           # strop zvětšení: A4 ≈ 5300 × 7500 bodů (not�
                             # 20 s a nečitelné okno; 2026-12-08). Písmo pak má ~17 bodů, motorům to stačí.
 
 
-def _scale_to(gray: np.ndarray, rgb: np.ndarray, ch: float | None):
-    scale = float(np.clip(TARGET_H / ch, 0.5, 4.0)) if ch else 1.0
+def _scale_to(gray: np.ndarray, rgb: np.ndarray, ch: float | None, target: float = TARGET_H):
+    scale = float(np.clip(target / ch, 0.5, 4.0)) if ch else 1.0
     scale = min(scale, max(1.0, (MAX_PIXELS / max(1, gray.shape[0] * gray.shape[1])) ** 0.5))
     if abs(scale - 1) <= 0.12:
         return gray, rgb, 1.0
@@ -121,7 +121,8 @@ def _scale_to(gray: np.ndarray, rgb: np.ndarray, ch: float | None):
     return gray, rgb, scale
 
 
-def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None) -> Prepared:
+def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, target_h: float = TARGET_H,
+            osd: bool = True) -> Prepared:
     """choose(šedý, šedý otočený) → True, když se otočená stránka čte lépe (zkouška čtením z pipeline). Bez ní rozhodne
     jistota OSD. OSD se na vybledlé stránce spletlo o 180° (měření 1): proto zkouška, ne slepá důvěra."""
     info: dict = {"kroky": []}
@@ -144,8 +145,8 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None) -
     ch = char_height(gray)
     if not dpi:
         dpi = 300.0 * (ch or 28) / 28
-    gray, rgb, scale = _scale_to(gray, rgb, ch)
-    deg, conf = osd_rotation(gray, tessdata)
+    gray, rgb, scale = _scale_to(gray, rgb, ch, target_h)
+    deg, conf = osd_rotation(gray, tessdata) if osd else (0, 0.0)     # rychlý profil: OSD až při nízké shodě motorů
     info["osd"] = [deg, round(conf, 2)]
     if deg:
         cand = _rot90(gray, deg)
@@ -154,8 +155,8 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None) -
             gray, rgb = cand, _rot90(rgb, deg)
             steps.append(f"otočeno o {deg}°")
             ch2 = char_height(gray)                      # výška tahů bokem otočeného textu je šířka písmen: přepočítat
-            if ch2 and abs(ch2 / TARGET_H - 1) > 0.25:
-                gray, rgb, s2 = _scale_to(gray, rgb, ch2)
+            if ch2 and abs(ch2 / target_h - 1) > 0.25:
+                gray, rgb, s2 = _scale_to(gray, rgb, ch2, target_h)
                 scale *= s2
         else:
             steps.append(f"otočení o {deg}° zamítnuto zkouškou čtení")

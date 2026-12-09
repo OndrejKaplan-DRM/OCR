@@ -124,6 +124,34 @@ def test_pipeline_reads_clean_letter_and_flags_little():
     assert any(b.kind == "image" and b.role == "stamp" for b in page.blocks)
 
 
+@needs_models
+def test_fast_profile_reads_letter_faster_and_upside_down_page_via_osd():
+    """Rychlý profil (D-022): stejný dopis skoro stejně dobře a rychleji; otočenou stránku pozná podle shody motorů."""
+    import time
+
+    import gen_cases as G
+    import metrics
+
+    from ocrboy.core import load, pipeline
+    img, truth, _e = G.make("dopis", "sans", "cisty")
+    arr = np.asarray(img)
+    eng = pipeline.Engines(profile="rychly")
+    try:
+        assert eng.info()["profil"] == "rychly"
+        t = time.perf_counter()
+        page, _p = pipeline.run_page(load.Source(arr, 0, 0, "test"), eng)
+        fast_s = time.perf_counter() - t
+        flipped, _p = pipeline.run_page(load.Source(np.ascontiguousarray(arr[::-1, ::-1]), 0, 0, "test"), eng)
+    finally:
+        eng.close()
+    r = metrics.evaluate(truth, page)
+    assert r["chyb"] / r["znaku"] < 0.01
+    assert r["cisel_ok"] == r["cisel"]
+    assert fast_s < 30
+    rf = metrics.evaluate(truth, flipped)
+    assert flipped.prep["osd"][0] == 180 and rf["chyb"] / rf["znaku"] < 0.02
+
+
 def test_char_height_ignores_speckles():
     """Kopie kopie: tisíce teček šumu nesmí určit měřítko (měření 2: 4 body místo ~17, stránka nepřečtena)."""
     from PIL import Image, ImageDraw, ImageFont

@@ -20,7 +20,9 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí `docs/DECISIONS.md`
 | Zadání doslova | `docs/ZADANI.md` |
 | Plán, use casy, etapy, konzilium, FAQ | `docs/PLAN.md` |
 | Co je hotové a co ověřené kde | `docs/STAV.md` |
-| Čísla přesnosti (tichá chybovost, označeno, čísla, buňky) | `docs/MERENI.md` (generuje `python tests/bench.py`) |
+| Čísla přesnosti (tichá chybovost, označeno, čísla, buňky) | `docs/MERENI.md` (generuje `python tests/bench.py`), rychlý profil `docs/MERENI_RYCHLY.md` |
+| Přesnost na Ondřejových skutečných dokumentech | `docs/MERENI_SKUTECNE.md` (`OCR_TESTDATA=… python tests/bench_real.py [--profil rychly] --zapsat …`) |
+| Profily plný / rychlý (D-022) | `core/pipeline.py` → `PROFILES`; CLI `--profil rychly` |
 | Proč je to takhle | `docs/DECISIONS.md`, `.std/journal.jsonl` |
 | Kde je který modul | `docs/MAP.md` (generuje `std.py map`) |
 | Celý běh stránky | `src/ocrboy/core/pipeline.py` |

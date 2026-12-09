@@ -4,7 +4,8 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **Rychlá varianta (D-022):** profil `rychly`, ≥ 3× rychlejší, ≥ 95 % kvality plné; změřit `bench_real.py --profil rychly`.
+- [ ] **Rychlá varianta (D-022):** hotovo 1,97× při kvalitě ~plného; 3× nesplněno (PP-OCR je podlaha). Rozhodne Ondřej:
+      držet 2×, nebo přidat „nejrychlejší“ s horší kvalitou. Okno: přepínač profilu (zatím jen CLI).
 - [ ] **Tiché chyby ze skutečných dokumentů** (`docs/MERENI_SKUTECNE.md`, měření 1 = 0,98 %), podle četnosti:
       nula čtená jako písmeno „o“ v číselném sloupci (oba motory); desetinná čárka jako tečka na fotce („X,Y d“); vypadlá
       hodnota v buňce na skenu (nepřečtený inkoust je jen příznak stránky, ne místa); í/ý bez čárky; rozmazaný sken.

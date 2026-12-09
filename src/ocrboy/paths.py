@@ -20,6 +20,10 @@ def tessdata() -> str:
     return os.path.join(models_dir(), "tessdata")
 
 
+def tessdata_fast() -> str:
+    return os.path.join(models_dir(), "tessdata_fast")
+
+
 def paddle(name: str) -> str:
     return os.path.join(models_dir(), "paddle", name)
 
