@@ -15,3 +15,11 @@ Max 40 řádků. Formát: `- [rozsah] pravidlo. (důkaz, datum)`.
   Razítko od zabarveného textu odliší sousedství s tmavými tahy a barevnost tmavých bodů, ne podíl barevných bodů.
 - **Malá změna obrazu překlopí hraniční pravidlo hlasování** (2026-12-09): mezera za tečkou v datu závisela na tom, jestli ji
   viděly oba motory. Při regresi v měření nejdřív porovnat výstup starého a nového kódu řádek po řádku (git worktree), ne hádat.
+- **Tesseract přes tesserocr: `lstm_choice_mode=2` (alternativy znaků) mění i hlavní čtení** (2026-12-09): s režimem 0
+  skutečné dokumenty tichá chybovost 0,98 → 0,81 %, čísla 88 → 91 %; vymyšlené strany 1,53 → 1,50 %. Alternativy brát z druhého motoru.
+- **Tichou chybovost na formulářích měřit po slovech, ne zarovnáním řádků** (2026-12-09): formulář na fotce se rozpadá na
+  řádky jinak než pravda; zarovnání po řádcích dalo na skenu 11,5 % místo 0,34 % (sousední slova jako chyby). `tests/bench_real.py`.
+- **Čárku od tečky měřit proti spodku sousedních číslic, ne proti účaří řádku** (2026-12-09): účaří na fotce kolísá ±0,2 výšky
+  písma; hloubka pod číslicemi dělí čárky (0,13–0,22) od teček (−0,03–0,07). `core/digits.py`.
+- **Prázdné čtení jednoho motoru nesmí zahodit jisté čtení druhého** (2026-12-09): pravidlo „znak jen u B nevkládat“ smazalo
+  celé buňky čísel, které PP-OCR četl s jistotou 1,0. A ani slovník nesmí rozhodnout neshodu písmeno/číslice („l|1“).
