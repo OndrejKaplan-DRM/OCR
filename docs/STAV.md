@@ -3,6 +3,16 @@
 Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
 Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
 
+## Verze 0.6.0 – část listu vzhůru nohama, políčka v drobném formuláři (2026-12-10, noc)
+
+- Nová skutečná sada: 20 skenů v 100 dpi (2 v 200 dpi), text i formuláře s ochranným podtiskem, razítky a rukopisem;
+  pravda z obrazu v OCR-testdata (druhy `sken100`, `sken100-formular`, `sken200`). Rukopis se nepočítá.
+- `core/flip.py` (D-031): nejistý řádek se zkusí otočený o 180°; od 3 takových se celá oblast přečte otočená a otočí
+  kolem středu. Strana s polovinou vzhůru nohama: znaky 22 → 64 %.
+- `core/checks.py`: zaškrtávací políčko až 2,8× výšky písma (formulář s drobnými popisky: 0 → 58 políček).
+- Zamítnuto: čárka nad i doplněná ze slovníku (slovník z Tesseractu na to nestačí, D-031).
+- Měření: viz `docs/MERENI_SKUTECNE.md`; vymyšlené strany beze změny (1,183 %).
+
 ## Verze 0.5.0 – fotky listů přes celý záběr (2026-12-10, večer)
 
 Ondřej poslal 22 fotek vícestránkového dokumentu. Pravdu přepsaly nezávisle sešna PDF-boy i OCR-boy; oba přepisy se shodují
@@ -118,8 +128,12 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-00. Další sada skenů od Ondřeje (zip 2026-12-10 20:26, ~100 DPI) – stejné zadání (pravda, PDF, měření), souběžně i sešna
-    PDF-boy: nejdřív zkontrolovat, co je v OCR-testdata (`MANIFEST.md`), a pravdy porovnat (dvě nezávislé = ověření).
+00. **Skeny 100 dpi** (sada 2026-12-10, `MERENI_SKUTECNE.md` druhy sken100*): zbývající tiché chyby jsou í čtené jako i
+    (čárka se ve skenu slije s tečkou; oba motory shodně), vypadlé slovo pod razítkem, odpad z razítek a log. Nápady:
+    slovník s četnostmi slov (doplnit í jen u výrazně častější varianty; Tesseractový slovník nestačí, D-031), čárka
+    nad i z obrazu (výška a sklon značky nad kmenem), razítko poznat podle kruhu a textu do oblouku. Formuláře
+    s podtiskem a rukopisem (sken100-formular) jsou nejslabší: rukopis nečíst, ale označit; podtisk odfiltrovat.
+    Souběžná sešna PDF-boy dostala tutéž sadu: její pravdu porovnat s naší (MANIFEST v OCR-testdata).
 0. **Ondřejova kritika 2026-12-10** (`docs/DECISIONS.md` D-026–D-029): zeptat se, jak působí 0.4.0 na jeho souborech
    (digitální PDF, Word z výplatní pásky). Otevřené z kritiky: (a) rastrové obrázky uvnitř digitální strany se nečtou;
    (b) „Ke kontrole“ ukazuje výřezy i z šumu (razítko, okraj) – zvážit skrytí jednopísmenných nesmyslů; (c) nápověda

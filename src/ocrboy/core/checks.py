@@ -176,6 +176,9 @@ def uncovered_ink(gray: np.ndarray, boxes, line_h: float) -> list[tuple[int, int
     return out
 
 
+BOX_MAX = 2.8      # políčko až 2,8× výšky písma: formulář s drobnými popisky mívá políčka 2,5× (D-031; dřív 2,4)
+
+
 def checkboxes(text: np.ndarray, ch: float) -> list[tuple[tuple[int, int, int, int], bool]]:
     """Zaškrtávací políčka formulářů: dutý čtverec velikosti písma → (rámeček, zaškrtnuto). Do textu se vloží ☐/☒,
     jinak je motory čtou jako „[-]“, „M]“ a fajfku jako „1“ (měření 1)."""
@@ -184,7 +187,7 @@ def checkboxes(text: np.ndarray, ch: float) -> list[tuple[tuple[int, int, int, i
     out = []
     for c in cnts:
         x, y, w, h = cv2.boundingRect(c)
-        if not (0.6 * ch <= w <= 2.4 * ch and 0.6 * ch <= h <= 2.4 * ch and 0.8 <= w / h <= 1.25):
+        if not (0.6 * ch <= w <= BOX_MAX * ch and 0.6 * ch <= h <= BOX_MAX * ch and 0.8 <= w / h <= 1.25):
             continue
         approx = cv2.approxPolyDP(c, 0.06 * cv2.arcLength(c, True), True)
         if len(approx) != 4 or cv2.contourArea(approx) < 0.8 * w * h:

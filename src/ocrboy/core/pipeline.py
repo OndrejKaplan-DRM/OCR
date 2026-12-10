@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .. import paths
-from . import checks, digital, digits, layout, load, prep, sums, typo, vote
+from . import checks, digital, digits, flip, layout, load, prep, sums, typo, vote
 from . import model as M
 from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
@@ -218,6 +218,20 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
     else:
         reads_b, reads_a = _read_both(eng, crops, say)
     times["motory"] = time.perf_counter() - t
+    if cfg["zkouska"]:
+        t = time.perf_counter()
+        up = flip.find(eng.tess, crops, reads_a, PAD_A)
+        if up:
+            up = flip.widen(eng.tess, crops, reads_a, cboxes, up, PAD_A)                                             # část listu vzhůru nohama (D-031): přečíst otočenou znovu
+            for k in up:
+                crops[k] = cv2.rotate(crops[k], cv2.ROTATE_180)
+            rb2, ra2 = _read_both(eng, [crops[k] for k in up], lambda *_a, **_k: None)
+            for j, k in enumerate(up):
+                reads_b[k], reads_a[k] = rb2[j], ra2[j]
+            g = flip.group(cboxes, up)
+            boxes, cboxes = flip.mirror(boxes, up, g), flip.mirror(cboxes, up, g)
+            p.info["kroky"].append(f"{len(up)} řádků vzhůru nohama, čteny otočené")
+        times["otočené řádky"] = time.perf_counter() - t
     t = time.perf_counter()
     page = M.Page(src.index, p.gray.shape[1], p.gray.shape[0], p.dpi, prep=p.info)
     for k, (b0, b, crop, ra, rb) in enumerate(zip(boxes, cboxes, crops, reads_a, reads_b)):

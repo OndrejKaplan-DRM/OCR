@@ -1,5 +1,13 @@
 # Změny
 
+## 0.6.0 – část listu vzhůru nohama, políčka ve formulářích s drobným písmem (2026-12-10, noc)
+
+- **Řádky vzhůru nohama** (D-031): přeložený list s částí textu otočenou o 180° se přečte i v otočené části, ve
+  správném pořadí. Dřív z ní byl tichý šum.
+- **Zaškrtávací políčka do 2,8× výšky písma**: formuláře s drobnými popisky a velkými políčky už nečtou políčka jako „[T]“.
+- Nová skutečná sada 20 skenů v 100 dpi s pravdou z obrazu (OCR-testdata): znaky 80,8 → 85,2 %, tichá chybovost
+  8,65 → 6,44 %; fotky, výplatní pásky a vymyšlené strany beze změny.
+
 ## 0.5.0 – fotky listů přes celý záběr, prohnuté řádky (2026-12-10, večer)
 
 - **Narovnání listu s pojistkami** (D-030): list nalezený z okrajů podkladu se nebere, když by uřízl text nebo ho zkosil.

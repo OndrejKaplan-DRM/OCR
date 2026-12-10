@@ -118,3 +118,18 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   0,2 s na stranu. (3) Jednotný sklon se rovná vždy, když řádek přes šířku textu stoupne o víc než 0,6 výšky písma
   (dřív rozhodovala zkouška čtením pásu, která slití řádků nepozná). Těch 22 fotek (plný): znaky 66,8 → 98,7 %,
   tichá chybovost 28,6 → 0,43 %; výplatní pásky beze změny; vymyšlené strany beze zhoršení.
+- **D-031 Řádky vzhůru nohama, větší zaškrtávací políčka; čárka nad i ze slovníku zamítnuta** (`core/flip.py`,
+  `core/pipeline.py`, `core/checks.py`, 2026-12-10, skutečná sada 20 skenů 100 dpi, pravda z obrazu).
+  (1) Přeložený list naskenovaný jako celek má část textu otočenou o 180°; natočení stránky (prep) rozhoduje pás
+  uprostřed, takže otočená část se četla jako šum (tiše). Řádek s průměrnou jistotou Tesseractu pod 0,60 se zkusí
+  přečíst otočený; když tak čte aspoň o 0,20 jistěji (a nad 0,75, se slovem ze slovníku) a takových řádků jsou
+  aspoň 3, přečtou se oba motory znovu i na ostatních řádcích uvnitř oblasti, které otočené čtou aspoň trochu
+  jistěji, a oblast se v souřadnicích stránky otočí kolem svého středu (pořadí řádků i sloupců jako u listu ležícího
+  správně; rámečky slov v okně jsou v otočené oblasti, ne přesně na inkoustu). Strana s polovinou vzhůru nohama:
+  znaky 22 → 64 %, tichých 906 → 210 znaků. Jeden dva otočené řádky se neberou (razítko, podpis).
+  (2) Zaškrtávací políčko až 2,8× výšky písma (dřív 2,4): formulář s drobnými popisky v 100 dpi má políčka 2,5×,
+  nenašlo se ani jedno z 58 a motory je četly jako „[T]“; strana 71,6 → 76,5 %.
+  (3) Zamítnuto: doplnit čárku nad i, když slovo není ve slovníku a právě jedna varianta s í je. Slovník z Tesseractu
+  má tvary bez čárek a nemá některé platné tvary, takže opravoval správná slova (fotky: 4 slova horší) a chybná
+  nechal (skeny: tichých jen 291 → 285). Znovu se slovníkem s četnostmi slov.
+
