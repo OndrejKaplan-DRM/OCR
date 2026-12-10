@@ -7,7 +7,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from ..core import model as M
-from . import clean
+from . import clean, form
 
 YELLOW = PatternFill("solid", fgColor="FFF2A8")
 
@@ -41,6 +41,18 @@ def write(doc: M.Document, path: str) -> int:
             n += 1
             ws = wb.create_sheet(f"Tabulka {n}" if len(doc.pages) == 1 else f"Str {pi + 1} tab {n}")
             widths: dict[int, int] = {}
+            if not b.ruled:                             # formulář: řady a sloupce podle polohy ve zdroji (form.py)
+                for ri, row in enumerate(form.grid_lines(b)):
+                    for ci, cell in enumerate(row):
+                        if not cell:
+                            continue
+                        text = " ".join(ln.text for ln in cell)
+                        words = [w for ln in cell for w in ln.words]
+                        _set(ws, ri + 1, ci + 1, text, any(w.unsure for w in words), all(w.bold for w in words))
+                        widths[ci] = max(widths.get(ci, 6), min(60, len(text) + 2))
+                for c, w in widths.items():
+                    ws.column_dimensions[get_column_letter(c + 1)].width = w
+                continue
             for c in b.cells:
                 text = "\n".join(ln.text for ln in c.lines)
                 unsure = any(w.unsure for ln in c.lines for w in ln.words)

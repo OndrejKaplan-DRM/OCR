@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from ..core import model as M
-from . import clean
+from . import clean, form
 
 
 def plain(doc: M.Document) -> str:
@@ -14,6 +14,9 @@ def plain(doc: M.Document) -> str:
             out.append("\f")
         for b in page.blocks:
             if b.kind in ("image", "rule"):
+                continue
+            if b.kind == "table" and not b.ruled:       # formulář: řady a sloupce podle zdroje, oddělené tabulátory
+                out.append("\n".join("\t".join(r) for r in form.grid(b)))
                 continue
             out.append(clean.text(b.text))
     return "\n\n".join(out).replace("\n\n\f\n\n", "\n\f\n") + "\n"

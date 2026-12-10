@@ -59,7 +59,7 @@ QTabBar#docs {{ background: {chrome}; }}
 QTabBar#docs::tab {{ background: transparent; color: {ink2}; padding: 7px 12px 6px 12px; margin: 4px 2px 0 0; border: 1px solid transparent;
     border-bottom: 0; border-top-left-radius: 7px; border-top-right-radius: 7px; min-width: 90px; }}
 QTabBar#docs::tab:hover:!selected {{ background: {hover}; color: {ink}; }}
-QTabBar#docs::tab:selected {{ background: {paper}; color: {ink}; font-weight: bold; border-color: {line}; border-top: 2px solid {accent}; }}
+QTabBar#docs::tab:selected {{ background: {paper}; color: {ink}; border-color: {line}; border-top: 2px solid {accent}; }}
 
 QStatusBar {{ background: {chrome}; border-top: 1px solid {line}; color: {ink2}; }}
 QStatusBar::item {{ border: 0; }}
@@ -104,7 +104,8 @@ QTabBar#rezimy {{ background: {chrome}; }}
 QTabBar#rezimy::tab {{ background: transparent; color: {ink2}; padding: 6px 14px 5px 14px; margin: 3px 1px 0 0; border: 1px solid transparent;
     border-bottom: 0; border-top-left-radius: 6px; border-top-right-radius: 6px; }}
 QTabBar#rezimy::tab:hover:!selected {{ background: {hover}; color: {ink}; }}
-QTabBar#rezimy::tab:selected {{ background: {paper}; color: {ink}; font-weight: bold; border-color: {line}; border-top: 2px solid {accent}; }}
+/* vybraná záložka bez tučného: Qt počítá šířku z běžného řezu, tučná „Nápověda“ se ořízla a objevily se šipky (2026-12-10) */
+QTabBar#rezimy::tab:selected {{ background: {paper}; color: {ink}; border-color: {line}; border-top: 2px solid {accent}; }}
 QWidget#lista {{ background: {paper}; border-bottom: 1px solid {line}; }}
 QWidget#rezimy_rada {{ background: {chrome}; border-bottom: 1px solid {line}; }}
 QToolBar#lista_bar {{ background: transparent; padding: 3px 2px; }}

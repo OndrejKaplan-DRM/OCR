@@ -97,3 +97,37 @@ def test_cell_read_only_by_engine_b_is_kept_and_flagged():
     assert pipeline.only_b([], rb) and not pipeline.only_b([], PRead("|", [PChar("|", 0.9, 0, 3)], 0.9))
     words = vote.single_b(rb, 40, None, sure=2.0, sure_digit=2.0)
     assert [w.text for w in words] == ["990"] and all(w.unsure for w in words)
+
+
+def test_zero_read_as_letter_o_by_one_engine_is_zero_in_number():
+    """PP-OCR čte nulu jako o/O; v čísle (a samostatně, kde nejde o předložku „o“) rozhodne 0 bez označení."""
+    from ocrboy.core import model as M
+    from ocrboy.core import vote
+
+    def word(text, abs_):
+        chars = [M.Char(c, (i * 10, 0, i * 10 + 9, 20), M.UNSURE if ab else M.OK, [], ab) for i, (c, ab) in enumerate(zip(text, abs_))]
+        return M.Word(text, (0, 0, 10 * len(text), 20), chars)
+    w1 = word("1o,00", ["", "0|o", "", "", ""])
+    w2 = word("o", ["0|o"])
+    w3 = word("výpočtu", [""] * 7)
+    w4 = word("o", ["0|o"])
+    w5 = word("|", ["||∅"])
+    out = vote._numeric_zero([w1, w2, w5, w4, w3])
+    assert out[0].text == "10,00" and not out[0].unsure
+    assert out[1].text == "o" and out[1].unsure                # samotný znak: ke kontrole („0“ místo dvoumístného čísla by prošlo)
+    assert any(w.text == "|" for w in out) != vote.DROP_BAR      # zbytek linky: zatím zůstává (DROP_BAR, měření 2026-12-10)
+    o = next(w for w in out[2:] if w.text == "o")
+    assert o.unsure                                              # předložka před slovem: neměnit, nechat ke kontrole
+
+
+def test_lone_zero_only_when_safe():
+    from ocrboy.core import model as M
+    from ocrboy.core import vote
+
+    def word(t, ab=""):
+        return M.Word(t, (0, 0, 10, 20), [M.Char(c, (0, 0, 10, 20), M.UNSURE if ab else M.OK, [], ab) for c in t])
+    ws = [word("Vady"), word("o", "0|o"), word("Opravy"), word("o", "0|o"), word("výpočtu"), word("12"), word("O", "0|O")]
+    vote.lone_zero(ws)
+    assert ws[1].text == "0" and not ws[1].unsure            # „Vady 0 Opravy“: nula
+    assert ws[3].text == "o" and ws[3].unsure                # „o výpočtu“: předložka zůstává ke kontrole
+    assert ws[6].text == "O" and ws[6].unsure                # hned za číslem: možná část čísla

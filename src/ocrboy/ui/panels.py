@@ -65,6 +65,18 @@ class Panels(QStackedWidget):
         if d:
             self.go_word.emit(*d)
 
+    def reset(self, name: str) -> None:
+        """Nový soubor: pryč se stránkami a místy ke kontrole předchozího (Ondřej 2026-12-10: po otevření zůstaly
+        stránky 1–5 starého souboru a nebylo poznat, že se načítá)."""
+        self.unsure.clear()
+        self.pages.clear()
+        self.tree.clear()
+        for w in (self.unsure, self.pages):
+            it = QListWidgetItem(f"Načítám {name}…")
+            it.setForeground(QColor(theme.c["ink3"]))
+            it.setFlags(Qt.ItemFlag.NoItemFlags)
+            w.addItem(it)
+
     def fill(self, doc: M.Document, pixmaps: list[QPixmap | None]) -> None:
         self.unsure.clear()
         self.pages.clear()
@@ -72,8 +84,9 @@ class Panels(QStackedWidget):
         for pi, page in enumerate(doc.pages):
             st = page.stats
             sym, col, _t = LIGHT.get(st.get("semafor", ""), ("●", "#888888", ""))
-            it = QListWidgetItem(f"{sym}  Strana {pi + 1}   ·   {st.get('slov_ke_kontrole', 0)} ke kontrole   ·   "
-                                 f"shoda {100 * st.get('shoda', 0):.1f} %")
+            how = ("text z PDF" if page.prep.get("zdroj") == "vrstva"      # digitální strana: bez OCR, přesně
+                   else f"shoda {100 * st.get('shoda', 0):.1f} %")
+            it = QListWidgetItem(f"{sym}  Strana {pi + 1}   ·   {st.get('slov_ke_kontrole', 0)} ke kontrole   ·   {how}")
             it.setForeground(QColor(theme.c["ink"]))
             it.setData(Qt.ItemDataRole.UserRole, pi)
             it.setToolTip(LIGHT.get(st.get("semafor", ""), ("", "", ""))[2])

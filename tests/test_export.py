@@ -73,3 +73,61 @@ def test_json_roundtrip():
     back = M.from_dict(d.to_dict())
     assert back.pages[0].blocks[2].cells[4].cs == 2
     assert back.pages[0].lines[0].words[0].chars[0].state == M.OK
+
+
+def test_docx_is_typographically_restrained(tmp_path):
+    """Kritika 2026-12-10: ve Wordu tučné jen celé řádky, čísla sloupce jednotně vpravo, buňky bez mezer, čeština."""
+    from docx import Document
+    doc = sample()
+    para = doc.pages[0].blocks[1]
+    para.lines[0].words[1].bold = True                              # jedno „tučné“ slovo v běžném řádku
+    path = str(tmp_path / "b.docx")
+    docx_out.write(doc, path)
+    d = Document(path)
+    runs = [r for p in d.paragraphs for r in p.runs if r.text.strip()]
+    assert not any(r.bold for r in runs if r.text == "strany")
+    assert any(r.bold for r in runs if r.text == "Faktura")         # nadpis zůstává tučný
+    t = d.tables[0]
+    assert t.cell(1, 1).paragraphs[0].alignment == 2                # RIGHT: sloupec čísel
+    assert t.cell(0, 0).paragraphs[0].paragraph_format.space_after == 0
+    assert 'w:val="cs-CZ"' in d.styles.element.xml
+
+
+def test_docx_form_without_rules_keeps_columns_as_tab_stops(tmp_path):
+    """Formulář bez linek: řádky s tabulátory na místech sloupců zdroje (ne tabulka Wordu, která slévala popisky)."""
+    from docx import Document
+    doc = sample()
+    tab = doc.pages[0].blocks[2]
+    tab.ruled = False
+    for c in tab.cells:
+        for ln in c.lines:
+            ln.base, ln.xh = ln.box[3] - 8, 20.0
+    tab.cells[3].lines[0].anchor = "r"
+    path = str(tmp_path / "f.docx")
+    docx_out.write(doc, path)
+    d = Document(path)
+    assert not d.tables
+    rows = [p for p in d.paragraphs if "\t" in p.text]
+    assert any(p.text.endswith("\t148 390,50") for p in rows)
+    stops = [t for p in rows for t in p.paragraph_format.tab_stops]
+    assert any(t.alignment == 2 for t in stops)                     # číslo u pravého okraje: pravý tabulátor
+    sizes = {r.font.size for p in d.paragraphs for r in p.runs if r.text.strip() and r.font.size}
+    assert len(sizes) <= 1                                          # jedna velikost (jen nadpis má vlastní)
+
+
+def test_form_text_and_excel_follow_source_columns(tmp_path):
+    from openpyxl import load_workbook
+    doc = sample()
+    tab = doc.pages[0].blocks[2]
+    tab.ruled = False
+    for c in tab.cells:
+        if c.c == 1:
+            c.lines = [_line(ln.text, ln.box[1], x=600) for ln in c.lines]
+        for ln in c.lines:
+            ln.base, ln.xh = ln.box[3] - 8, 20.0
+    t = text_out.plain(doc)
+    assert "Položka\tCelkem" in t and "\t148 390,50" in t
+    path = str(tmp_path / "f.xlsx")
+    xlsx_out.write(doc, path)
+    ws = load_workbook(path)["Tabulka 1"]
+    assert ws["A1"].value == "Položka" and ws["B2"].value == 148390.5

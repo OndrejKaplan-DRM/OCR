@@ -3,6 +3,23 @@
 Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
 Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
 
+## Verze 0.4.0 – po Ondřejově kritice (2026-12-10, v noci)
+
+Kritika (screenshoty, hlasovka 19 min, 2026-12-10 01:32): UI se líbí, ale OCR „na velice špatné úrovni“ – na digitálním
+PDF (není to sken) spousta chyb, „Ke kontrole“ jako captcha, v řádku míchaná písma, velikosti a tučné, Word působí
+amatérsky, nula čtená jako M, po otevření nového souboru zůstaly stránky starého.
+
+- **Digitální PDF z textové vrstvy** (D-026): přesný text a písmo bez OCR; skeny s neviditelnou vrstvou dál OCR.
+- **Střídmá typografie** (D-027) na obrazovce i ve Wordu; **formuláře podle polohy ve zdroji** (D-028) ve Wordu
+  (tabulátory), v Excelu a v kopírovaném textu.
+- **Nula proti o/O** (D-029): skutečné dokumenty (plný) označeno 10,9 → 8,1 %, tichá chybovost 0,240 % beze změny.
+- Okno: „Načítám…“ místo stránek starého souboru, „text z PDF“ u digitální strany, záložka „Nápověda“ se neořezává.
+
+| Profil (0.4.0) | skutečné dokumenty (6 stran) | vymyšlené strany (40) |
+|---|---|---|
+| plný | tichá **0,240 %**, označeno 8,1 %, čísla 93,8 %, Word dvojice 88,3 % | tichá 1,192 %, beze změny |
+| rychlý | tichá 0,446 %, označeno 11,3 %, čísla 90,1 % | beze změny (nespouštěno znovu: změny rychlý profil netýkají) |
+
 ## Verze 0.3.0 – co přibylo (2026-12-09, odpoledne)
 
 - **Dvě varianty jednoho jádra** (D-022, Ondřejovo zadání v `docs/ZADANI.md`): profil `plny` (oba motory na každém řádku,
@@ -90,6 +107,11 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
+0. **Ondřejova kritika 2026-12-10** (`docs/DECISIONS.md` D-026–D-029): zeptat se, jak působí 0.4.0 na jeho souborech
+   (digitální PDF, Word z výplatní pásky). Otevřené z kritiky: (a) rastrové obrázky uvnitř digitální strany se nečtou;
+   (b) „Ke kontrole“ ukazuje výřezy i z šumu (razítko, okraj) – zvážit skrytí jednopísmenných nesmyslů; (c) nápověda
+   „hned po ruce“ (přehlédl ji) a srozumitelnost panelu vlevo; (d) zdvojené znaky („66“, „ó6“) jsou znak jen
+   z Tesseractu – označené, ne tiché; (e) samotné „|“ ze zbytku linky vyřadit z rámečku řádku před rozvržením (D-029).
 1. **Zbylé tiché chyby na skutečných dokumentech** (plný 0,24 %; rozbor soukromě `bench_real.py --show`): háčky a čárky
    (í/ý bez čárky: „čislo“, „Přijmy“, „Použity“ – oba motory shodně), tečka za zkratkou („Prac.“, „hod.“, „Ost.“ bez
    tečky), vypadlá hodnota s jednotkou na rozmazaném skenu. Nápady: počet háčků a čárek z obrazu proti textu (kontrola bez

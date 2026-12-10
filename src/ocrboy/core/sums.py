@@ -3,7 +3,7 @@
 Ondřej 2026-12-08: „U čísel a znaků přidej různé kontrolní součty.“ Číslo, které sedí do součtu nebo má správnou
 kontrolní číslici, je potvrzené nezávislým svědkem; číslo, které nesedí, se označí, i když se oba motory shodly.
 
-- **součet:** částka = součet souvislé řady čísel pod ní nebo nad ní ve stejném sloupci (2 128 = 588 + 150 + 1 390),
+- **součet:** částka = součet souvislé řady čísel pod ní nebo nad ní ve stejném sloupci (1 175 = 425 + 150 + 600),
   nebo součet 2–3 čísel téhož sloupce, nebo dvou čtyřmístných čísel v okolí (11 285 + 4 946 = 16 231). Potvrzení
   odznačí nejisté číslice jen u souvislé řady ve sloupci (nejsilnější struktura, náhoda ~0); ostatní je informace.
 - **IČO** (vážený součet mod 11), **rodné číslo** (dělitelné 11), **číslo účtu** (váhy ČNB 6,3,7,9,10,5,8,4,2,1),
@@ -238,7 +238,7 @@ def identifiers(page: M.Page) -> list[dict]:
 
 
 # --- použití na stránku ---------------------------------------------------------------------------------------------
-def apply(page: M.Page) -> list[dict]:
+def apply(page: M.Page, mark: bool = True) -> list[dict]:
     """Najde vztahy a identifikátory, potvrdí nebo označí číslice, zapíše page.checks (pro okno a JSON)."""
     out = []
     for f in table_sums(page):
@@ -261,7 +261,7 @@ def apply(page: M.Page) -> list[dict]:
                 for ch in w.chars:
                     if ch.state in (M.UNSURE, M.ONE) and ch.c.isdigit():
                         ch.state = M.VOTED
-        elif not f["ok"]:
+        elif not f["ok"] and mark:                     # mark=False: přesný text z PDF – chyba je v dokumentu, ne ve čtení
             for w in ws:                               # nesedí → označit, i když se motory shodly
                 for ch in w.chars:
                     if ch.c.isdigit() and ch.state in (M.OK, M.VOTED):

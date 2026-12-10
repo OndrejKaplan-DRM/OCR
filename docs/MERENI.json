@@ -29,7 +29,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "cisty",
-"cas": 5.58,
+"cas": 6.62,
 "semafor": "zluta"
 },
 {
@@ -62,7 +62,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "sklon7",
-"cas": 5.7,
+"cas": 6.55,
 "semafor": "zluta"
 },
 {
@@ -95,7 +95,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "vybledle",
-"cas": 5.01,
+"cas": 6.01,
 "semafor": "zluta"
 },
 {
@@ -128,7 +128,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "zvlneni",
-"cas": 5.96,
+"cas": 6.9,
 "semafor": "zluta"
 },
 {
@@ -161,7 +161,7 @@
 "druh": "dopis",
 "pismo": "serif",
 "poskozeni": "sklon2",
-"cas": 6.01,
+"cas": 7.03,
 "semafor": "zluta"
 },
 {
@@ -194,7 +194,7 @@
 "druh": "dopis",
 "pismo": "serif",
 "poskozeni": "foto",
-"cas": 4.47,
+"cas": 5.54,
 "semafor": "zluta"
 },
 {
@@ -227,7 +227,7 @@
 "druh": "dopis",
 "pismo": "serif",
 "poskozeni": "dpi100",
-"cas": 4.33,
+"cas": 5.36,
 "semafor": "zluta"
 },
 {
@@ -260,7 +260,7 @@
 "druh": "formular",
 "pismo": "sans",
 "poskozeni": "sklon2",
-"cas": 4.81,
+"cas": 5.7,
 "semafor": "zluta"
 },
 {
@@ -293,7 +293,7 @@
 "druh": "formular",
 "pismo": "sans",
 "poskozeni": "foto",
-"cas": 4.14,
+"cas": 4.99,
 "semafor": "zluta"
 },
 {
@@ -326,7 +326,7 @@
 "druh": "formular",
 "pismo": "sans",
 "poskozeni": "dpi100",
-"cas": 3.38,
+"cas": 4.11,
 "semafor": "zluta"
 },
 {
@@ -359,7 +359,7 @@
 "druh": "formular",
 "pismo": "serif",
 "poskozeni": "jpeg150",
-"cas": 3.9,
+"cas": 4.83,
 "semafor": "zluta"
 },
 {
@@ -392,7 +392,7 @@
 "druh": "formular",
 "pismo": "serif",
 "poskozeni": "otoceno",
-"cas": 6.73,
+"cas": 8.49,
 "semafor": "zluta"
 },
 {
@@ -425,7 +425,7 @@
 "druh": "formular",
 "pismo": "serif",
 "poskozeni": "kopie",
-"cas": 3.73,
+"cas": 4.54,
 "semafor": "cervena"
 },
 {
@@ -458,7 +458,7 @@
 "druh": "tabulka",
 "pismo": "sans",
 "poskozeni": "jpeg150",
-"cas": 4.19,
+"cas": 4.97,
 "semafor": "zluta"
 },
 {
@@ -491,7 +491,7 @@
 "druh": "tabulka",
 "pismo": "sans",
 "poskozeni": "otoceno",
-"cas": 6.99,
+"cas": 7.63,
 "semafor": "zluta"
 },
 {
@@ -524,7 +524,7 @@
 "druh": "tabulka",
 "pismo": "sans",
 "poskozeni": "kopie",
-"cas": 3.93,
+"cas": 4.81,
 "semafor": "cervena"
 },
 {
@@ -557,7 +557,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "cisty",
-"cas": 6.02,
+"cas": 6.92,
 "semafor": "zluta"
 },
 {
@@ -590,7 +590,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "sklon7",
-"cas": 6.21,
+"cas": 7.07,
 "semafor": "zluta"
 },
 {
@@ -623,7 +623,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "vybledle",
-"cas": 6.12,
+"cas": 6.85,
 "semafor": "zluta"
 },
 {
@@ -656,7 +656,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "zvlneni",
-"cas": 4.92,
+"cas": 6.35,
 "semafor": "cervena"
 },
 {
@@ -689,7 +689,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "cisty",
-"cas": 4.69,
+"cas": 5.88,
 "semafor": "zluta"
 },
 {
@@ -722,7 +722,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "sklon7",
-"cas": 4.36,
+"cas": 5.89,
 "semafor": "zluta"
 },
 {
@@ -755,7 +755,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "vybledle",
-"cas": 4.27,
+"cas": 4.72,
 "semafor": "zluta"
 },
 {
@@ -788,7 +788,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "zvlneni",
-"cas": 4.32,
+"cas": 4.94,
 "semafor": "zluta"
 },
 {
@@ -821,7 +821,7 @@
 "druh": "tabulka_bez",
 "pismo": "serif",
 "poskozeni": "sklon2",
-"cas": 5.53,
+"cas": 6.68,
 "semafor": "zluta"
 },
 {
@@ -854,7 +854,7 @@
 "druh": "tabulka_bez",
 "pismo": "serif",
 "poskozeni": "foto",
-"cas": 4.15,
+"cas": 4.93,
 "semafor": "zluta"
 },
 {
@@ -887,7 +887,7 @@
 "druh": "tabulka_bez",
 "pismo": "serif",
 "poskozeni": "dpi100",
-"cas": 4.25,
+"cas": 4.81,
 "semafor": "zluta"
 },
 {
@@ -920,7 +920,7 @@
 "druh": "clanek",
 "pismo": "sans",
 "poskozeni": "sklon2",
-"cas": 7.68,
+"cas": 9.23,
 "semafor": "zluta"
 },
 {
@@ -953,7 +953,7 @@
 "druh": "clanek",
 "pismo": "sans",
 "poskozeni": "foto",
-"cas": 6.83,
+"cas": 7.43,
 "semafor": "zluta"
 },
 {
@@ -986,7 +986,7 @@
 "druh": "clanek",
 "pismo": "sans",
 "poskozeni": "dpi100",
-"cas": 5.96,
+"cas": 6.93,
 "semafor": "zelena"
 },
 {
@@ -1019,7 +1019,7 @@
 "druh": "clanek",
 "pismo": "serif",
 "poskozeni": "jpeg150",
-"cas": 6.75,
+"cas": 7.71,
 "semafor": "zluta"
 },
 {
@@ -1052,7 +1052,7 @@
 "druh": "clanek",
 "pismo": "serif",
 "poskozeni": "otoceno",
-"cas": 9.36,
+"cas": 9.98,
 "semafor": "zluta"
 },
 {
@@ -1085,7 +1085,7 @@
 "druh": "clanek",
 "pismo": "serif",
 "poskozeni": "kopie",
-"cas": 6.74,
+"cas": 7.61,
 "semafor": "cervena"
 },
 {
@@ -1118,7 +1118,7 @@
 "druh": "lab",
 "pismo": "sans",
 "poskozeni": "jpeg150",
-"cas": 4.03,
+"cas": 4.51,
 "semafor": "cervena"
 },
 {
@@ -1151,7 +1151,7 @@
 "druh": "lab",
 "pismo": "sans",
 "poskozeni": "otoceno",
-"cas": 5.61,
+"cas": 6.47,
 "semafor": "cervena"
 },
 {
@@ -1184,7 +1184,7 @@
 "druh": "lab",
 "pismo": "sans",
 "poskozeni": "kopie",
-"cas": 3.89,
+"cas": 4.47,
 "semafor": "cervena"
 },
 {
@@ -1217,7 +1217,7 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "cisty",
-"cas": 5.22,
+"cas": 6.42,
 "semafor": "cervena"
 },
 {
@@ -1250,7 +1250,7 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "sklon7",
-"cas": 5.04,
+"cas": 6.36,
 "semafor": "zluta"
 },
 {
@@ -1283,7 +1283,7 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "vybledle",
-"cas": 4.89,
+"cas": 5.6,
 "semafor": "cervena"
 },
 {
@@ -1316,7 +1316,7 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "zvlneni",
-"cas": 4.4,
+"cas": 5.71,
 "semafor": "cervena"
 }
 ]

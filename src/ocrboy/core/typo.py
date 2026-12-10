@@ -14,7 +14,10 @@ from .prep import dpi_to_pt
 
 X_EM = 0.52                 # výška malých písmen / em u běžných bezpatkových písem (Arial 0,519, Liberation 0,519)
 TOL = 0.10                  # třída velikosti: ±10 % výšky malých písmen
-MIN_CLASS_CHARS = 8         # menší skupina řádků netvoří vlastní třídu, přidá se k nejbližší
+MIN_CLASS_CHARS = 12        # menší skupina řádků netvoří vlastní třídu, přidá se k nejbližší
+MIN_CLASS_SHARE = 0.04      # … ani skupina pod 4 % znaků stránky (jeden řádek tabulky nesmí dostat nadpisové písmo)
+MERGE = 1.18                # sousední třídy blíž než 18 % jsou jedna (běžný dokument má 1–3 velikosti, kritika 2026-12-10)
+MAX_CLASSES = 3
 
 
 def _runs(mask: np.ndarray, gap: int) -> list[tuple[int, int]]:
@@ -194,24 +197,31 @@ def stroke_ratio(gray: np.ndarray, box, xh: float) -> float:
 
 def bold(page: M.Page, gray: np.ndarray) -> None:
     """Tučné po řádcích: nadpisy tabulek a sekcí jsou tučné celé, slovo samo je na fotce nejisté (rozdíl tučné/běžné
-    jen 10–25 %, měření 2026-12-08). Řádek je tučný, když jeho tah je o 9 % silnější než medián řádků stránky
-    a silnější je aspoň 70 % jeho znaků (jinak by pár tučných slov ztučnilo celý odstavec); samostatné slovo o 16 %."""
+    jen 10–25 %, měření 2026-12-08). Tah řádku se srovnává s mediánem **sousedních** řádků (12 nejbližších nad a pod):
+    sken bývá nahoře tmavší než dole a celá oblast by jinak ztučněla. Řádek je tučný, když jeho tah je o 9 % silnější
+    a silnější je aspoň 70 % jeho znaků; samostatné slovo v běžném řádku jen o 22 % a nejméně 3 znaky (střídmost,
+    kritika 2026-12-10: „něco bold a něco normální – něco je asi špatně“)."""
     per_line = []
     for ln in page.lines:
         vs = [(stroke_ratio(gray, w.box, ln.xh), len(w.text)) for w in ln.words]
         good = [(v, n) for v, n in vs if v and n >= 2]
         lv = sum(v * n for v, n in good) / sum(n for _v, n in good) if good else 0.0
         per_line.append((ln, vs, lv))
-    lvs = [lv for _ln, _vs, lv in per_line if lv]
-    if len(lvs) < 6:
+    known = [(((ln.box[1] + ln.box[3]) / 2), lv) for ln, _vs, lv in per_line if lv]
+    if len(known) < 6:
         return
-    med = float(np.median(lvs))
+    ys = np.array([y for y, _lv in known])
+    lvs = np.array([lv for _y, lv in known])
+    page_med = float(np.median(lvs))
     for ln, vs, lv in per_line:
+        cy = (ln.box[1] + ln.box[3]) / 2
+        near = np.argsort(np.abs(ys - cy))[1:13]
+        med = float(np.median(lvs[near])) if len(near) >= 6 else page_med
         chars = sum(n for _v, n in vs) or 1
         heavy = sum(n for v, n in vs if v > 1.05 * med) / chars       # většina řádku silnější → celý řádek tučný
         line_bold = lv > 1.09 * med and heavy >= 0.7 and chars >= 3
         for w, (v, n) in zip(ln.words, vs):
-            w.bold = bool(line_bold or (v > 1.16 * med and n >= 2))
+            w.bold = bool(line_bold or (v > 1.22 * med and n >= 3))
 
 
 def _wmedian(v: np.ndarray, w: np.ndarray) -> float:
@@ -222,7 +232,7 @@ def _wmedian(v: np.ndarray, w: np.ndarray) -> float:
 
 def size_classes(vals: list[tuple[float, float]]) -> list[float]:
     """Shluky výšek malých písmen (váha = počet znaků): sousední hodnoty do ±10 % patří k jedné třídě; malá skupina
-    (< 8 znaků) vlastní třídu netvoří. → středy tříd (vážený medián)."""
+    (< 12 znaků nebo < 4 % stránky) vlastní třídu netvoří; nejvýš 3 třídy. → středy tříd (vážený medián)."""
     if not vals:
         return []
     vals = sorted(vals)
@@ -234,14 +244,21 @@ def size_classes(vals: list[tuple[float, float]]) -> list[float]:
             groups.append([v])
     centers = [(_wmedian(np.array([x for x, _ in g]), np.array([w for _, w in g], np.float32)), sum(w for _, w in g))
                for g in groups]
-    big = sorted([(c, w) for c, w in centers if w >= MIN_CLASS_CHARS]) or [max(centers, key=lambda t: t[1])]
+    total = sum(w for _c, w in centers)
+    need = max(MIN_CLASS_CHARS, MIN_CLASS_SHARE * total)
+    big = sorted([(c, w) for c, w in centers if w >= need]) or [max(centers, key=lambda t: t[1])]
     merged = [list(big[0])]
-    for c, w in big[1:]:                       # sousední třídy blíž než 12 % → jedna (vážený střed)
+    for c, w in big[1:]:                       # sousední třídy blíž než 18 % → jedna (vážený střed)
         pc, pw = merged[-1]
-        if c <= pc * 1.12:
+        if c <= pc * MERGE:
             merged[-1] = [(pc * pw + c * w) / (pw + w), pw + w]
         else:
             merged.append([c, w])
+    while len(merged) > MAX_CLASSES:           # víc než tři velikosti: nejslabší třída k nejbližší sousední
+        i = min(range(len(merged)), key=lambda k: merged[k][1])
+        j = i - 1 if i == len(merged) - 1 or (i > 0 and merged[i][0] / merged[i - 1][0] < merged[i + 1][0] / merged[i][0]) else i + 1
+        merged[j][1] += merged[i][1]
+        del merged[i]
     return [c for c, _w in merged]
 
 
@@ -270,7 +287,7 @@ def _unify_blocks(page: M.Page) -> None:
 
 def _unify_rows(page: M.Page) -> None:
     """Řádky jedné vodorovné řady (buňky tabulky, sloupce formuláře) s účařím do 0,35 výšky malých písmen
-    dostanou společné účaří – tabulka ve výstupu nezubatí."""
+    dostanou společné účaří – tabulka ve výstupu nezubatí – a menšina řady velikost většiny."""
     lines = sorted(page.lines, key=lambda ln: ln.base)
     i = 0
     while i < len(lines):
@@ -283,6 +300,13 @@ def _unify_rows(page: M.Page) -> None:
                                    np.array([max(1, ln.n_chars) for ln in grp], np.float32))))
             for ln in grp:
                 ln.base = b
+            w: dict[float, int] = {}
+            for ln in grp:
+                w[ln.xh] = w.get(ln.xh, 0) + ln.n_chars
+            top = max(w, key=w.get)
+            for ln in grp:                     # menšina řady jinou velikostí → velikost řady (buňky tabulky, formulář)
+                if ln.xh != top and w[ln.xh] < 0.4 * sum(w.values()) and 0.7 < ln.xh / max(top, 1e-6) < 1.4:
+                    ln.xh = top
         i = j
 
 
@@ -329,3 +353,11 @@ def _anchors(page: M.Page) -> None:
             ln.anchor = "c"
         else:
             ln.anchor = "r" if numeric else "l"
+
+
+def exact(page: M.Page) -> None:
+    """Stránka z textové vrstvy PDF: účaří, velikost a tučnost jsou přesné z PDF, jen vodítka a kotvy se dopočítají."""
+    page.guides = guides(page)
+    _anchors(page)
+    page.typo = {"tridy_xh": sorted({ln.xh for ln in page.lines}), "velikosti_b": sorted({ln.size for ln in page.lines}),
+                 "zdroj": "textová vrstva PDF"}

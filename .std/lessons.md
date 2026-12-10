@@ -23,3 +23,9 @@ Max 40 řádků. Formát: `- [rozsah] pravidlo. (důkaz, datum)`.
   písma; hloubka pod číslicemi dělí čárky (0,13–0,22) od teček (−0,03–0,07). `core/digits.py`.
 - **Prázdné čtení jednoho motoru nesmí zahodit jisté čtení druhého** (2026-12-09): pravidlo „znak jen u B nevkládat“ smazalo
   celé buňky čísel, které PP-OCR četl s jistotou 1,0. A ani slovník nesmí rozhodnout neshodu písmeno/číslice („l|1“).
+- **Digitální PDF nečíst OCR: nejdřív viditelná textová vrstva** (2026-12-10, Ondřejovo PDF z účetního programu): OCR na
+  stranách s přesným textem dávalo tichou chybovost 0,5–5,3 % a desítky nesmyslů ke kontrole; vrstva je přesná za 0,01 s.
+  Neviditelná vrstva (režim vykreslení 3) je OCR skenovací aplikace a pravdou není. `core/textlayer.py`.
+- **Formulář bez linek do Wordu jako řádky s tabulátory, ne tabulka** (2026-12-10): tabulka z rozvržení slévala popisky
+  různých řad do buňky (Ondřej: „působí to amatérsky“); řady podle účaří a tabulátory na místech sloupců zdroje drží
+  dvojice popisek → hodnota stejně jako text (Word 88,3 % = text). `export/form.py`.

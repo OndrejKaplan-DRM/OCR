@@ -114,8 +114,9 @@ def docx_lines(path: str) -> list[list[str]]:
     rows = []
     for el in docx.Document(path).element.body.iterchildren():
         tag = el.tag.rsplit("}", 1)[-1]
-        if tag == "p":
-            t = "".join(x.text or "" for x in el.iter() if x.tag.endswith("}t"))
+        if tag == "p":                                 # tabulátor (formulář jako řádky s tabulátory, 0.3.2) = mezera
+            t = "".join((x.text or "") if x.tag.endswith("}t") else " " for x in el.iter()
+                        if x.tag.endswith("}t") or x.tag.endswith("}tab") and not x.getparent().tag.endswith("}tabs"))
             if t.strip():
                 rows.append([t])
         elif tag == "tbl":

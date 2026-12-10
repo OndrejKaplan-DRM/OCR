@@ -267,6 +267,7 @@ def merge_line(words_a, read_b, height: int, valid_word=None) -> list[M.Word]:
         style.append((ta.word_bold, ta.word_italic) if ta is not None else (False, False))
     _spaces_from_image(chars, cw)
     words = _words(chars, style)
+    words = _numeric_zero(words)
     if valid_word is not None:
         for w in words:
             _dictionary(w, valid_word)
@@ -353,6 +354,53 @@ def _words(chars: list[M.Char], style) -> list[M.Word]:
             cur.append(ch)
             st.append(s)
     return words
+
+
+ZERO_PAIRS = {"0|o", "0|O", "o|0", "O|0"}
+NUM_PUNCT = set(".,:/-–+% ")
+DROP_BAR = False          # zahodit samotné „|“ jen od Tesseractu: tabulky +, laboratoř − (měření 2026-12-10) → zatím ne
+
+
+def _numeric_zero(words: list[M.Word]) -> list[M.Word]:
+    """Nula proti písmenu o/O v čísle: PP-OCR latin čte nulu jako „o“ (na výplatních páskách 38 ze 108 označených znaků,
+    kritika 2026-12-10: „velmi dobrý sken, a tolik nejasností“). Když jeden motor čte 0 a slovo je jinak celé z číslic
+    a oddělovačů, platí 0. Samotný znak zůstává ke kontrole: „0“ místo dvoumístného čísla se ztracenou první číslicí by prošlo potichu
+    (rychlý profil, měření 2026-12-10), a „o“ může být předložka.
+    Samostatná svislá čárka „|“, kterou vidí jen Tesseract, je zbytek linky tabulky: vypadne."""
+    out = []
+    for w in words:
+        if DROP_BAR and w.text == "|" and w.chars[0].state in (M.UNSURE, M.ONE) and w.chars[0].ab == "||∅":
+            continue
+        zs = [ch for ch in w.chars if ch.ab in ZERO_PAIRS and ch.state in (M.UNSURE, M.ONE)]
+        if zs:
+            rest = [ch.c for ch in w.chars if ch not in zs]
+            ok = all(c.isdigit() or c in NUM_PUNCT for c in rest) and any(c.isdigit() for c in rest)
+            if ok:
+                for ch in zs:
+                    other = ch.c if ch.c != "0" else ch.ab.replace("0", "").replace("|", "")
+                    ch.c, ch.state = "0", M.VOTED
+                    ch.alts = [(other, 0.0)] + [a for a in ch.alts if a[0] not in ("0", other)]
+                w.text = "".join(ch.c for ch in w.chars)
+        out.append(w)
+    return out
+
+
+def lone_zero(words: list[M.Word]) -> None:
+    """Samotná „0“ proti „o“ (sloupec nul ve formuláři): platí 0, jen když řádek nemá
+    méně znaků než obraz (volá pipeline po porovnání s počtem tahů; „0“ místo dvoumístného čísla se ztracenou první číslicí tak projde
+    označená) a za ním nestojí slovo malými písmeny (předložka „o“)."""
+    for k, w in enumerate(words):
+        if len(w.chars) != 1 or w.chars[0].ab not in ZERO_PAIRS or w.chars[0].state not in (M.UNSURE, M.ONE):
+            continue
+        nxt = words[k + 1].text if k + 1 < len(words) else ""
+        prv = words[k - 1].text if k else ""
+        if (nxt[:1].isalpha() and nxt[:1].islower()) or prv[-1:].isdigit() or nxt[:1].isdigit():
+            continue                                   # předložka, nebo číslice hned vedle (část rozděleného čísla)
+        ch = w.chars[0]
+        other = ch.c if ch.c != "0" else ch.ab.replace("0", "").replace("|", "")
+        ch.c, ch.state = "0", M.VOTED
+        ch.alts = [(other, 0.0)] + [a for a in ch.alts if a[0] not in ("0", other)]
+        w.text = "0"
 
 
 def _dictionary(w: M.Word, valid) -> None:

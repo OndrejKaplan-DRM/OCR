@@ -26,6 +26,8 @@ Paměť projektu je v repu: stav `docs/STAV.md`, rozhodnutí `docs/DECISIONS.md`
 | Proč je to takhle | `docs/DECISIONS.md`, `.std/journal.jsonl` |
 | Kde je který modul | `docs/MAP.md` (generuje `std.py map`) |
 | Celý běh stránky | `src/ocrboy/core/pipeline.py` |
+| Digitální PDF bez OCR: textová vrstva, linky z kresby (D-026) | `core/textlayer.py`, `core/digital.py` |
+| Formulář bez linek ve Wordu, Excelu a textu podle polohy ve zdroji (D-028) | `export/form.py`, `export/docx_out.py` |
 | Hlasování motorů, váhy, naučené dvojice | `core/vote.py`, `data/pairs.json` (`python tests/bench.py --kalibrace`) |
 | Rozvržení (tabulky, sloupce, odstavce) | `core/layout.py` |
 | Typografie (účaří, třídy velikostí, tučné, vodítka) a sazba výstupu | `core/typo.py`, `ui/typeset.py`; snímky `tests/snap.py` |

@@ -37,10 +37,10 @@ def test_identifier_checksums():
 def test_table_sum_confirms_unsure_digit_and_bad_date_is_flagged():
     page = M.Page(0, 1000, 1000, 300)
     page.lines = [
-        _line([_word("Srážky", 50, 80, 200, 100), _word("2", 700, 80, 720, 100), _word("128", 730, 80, 790, 100)], 100),
-        _line([_word("588", 730, 130, 790, 150, M.UNSURE)], 150),
+        _line([_word("Srážky", 50, 80, 200, 100), _word("1", 700, 80, 720, 100), _word("175", 730, 80, 790, 100)], 100),
+        _line([_word("425", 730, 130, 790, 150, M.UNSURE)], 150),
         _line([_word("150", 730, 180, 790, 200)], 200),
-        _line([_word("1", 710, 230, 720, 250), _word("390", 730, 230, 790, 250)], 250),
+        _line([_word("600", 730, 230, 790, 250)], 250),
         _line([_word("Datum", 50, 300, 160, 320), _word("31.02.2025", 180, 300, 380, 320)], 320),
         _line([_word("Účet", 50, 350, 140, 370), _word("19-2000145399/0800", 160, 350, 520, 370)], 370),
         _line([_word("zákon", 50, 400, 160, 420), _word("č.", 170, 400, 200, 420), _word("89/2012", 210, 400, 360, 420)], 420),
@@ -48,7 +48,7 @@ def test_table_sum_confirms_unsure_digit_and_bad_date_is_flagged():
     res = sums.apply(page)
     kinds = {(r["druh"], r["ok"]) for r in res}
     assert ("součet", True) in kinds
-    assert page.lines[1].words[0].chars[0].state == M.VOTED          # 588 potvrdil součet 2 128 = 588 + 150 + 1 390
+    assert page.lines[1].words[0].chars[0].state == M.VOTED          # 425 potvrdil součet 1 175 = 425 + 150 + 600
     assert ("datum", False) in kinds and page.lines[4].words[1].unsure
     assert ("účet", True) in kinds
     assert not any(r["druh"] in ("účet", "měsíc") and not r["ok"] for r in res)   # 89/2012 není účet ani měsíc

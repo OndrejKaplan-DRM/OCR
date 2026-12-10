@@ -1,5 +1,17 @@
 # Změny
 
+## 0.4.0 – digitální PDF bez OCR, střídmá typografie (2026-12-10)
+
+- **Digitální PDF se čte z textové vrstvy** (D-026): přesný text, velikost, tučné a linky z PDF za setiny sekundy, bez
+  chyb čtení a bez nesmyslů z obrázků ke kontrole. Skeny s neviditelnou vrstvou od skenovací aplikace se čtou dál OCR.
+- **Střídmá typografie** (D-027): na obrazovce nejvýš 3 velikosti na stránku, menšina řady dostane velikost řady, tučné
+  proti sousedním řádkům. Word: jedna velikost textu, tučné jen celé řádky, čísla vpravo po sloupcích, čeština.
+- **Formulář bez linek podle zdroje** (D-028): Word řádky s tabulátory na místech sloupců, Excel a kopírovaný text řady
+  a sloupce podle polohy ve zdroji (místo tabulky, která slévala popisky různých řad).
+- **Nula proti o/O** (D-029): v čísle rozhodne 0; skutečné dokumenty označeno 10,9 → 8,1 %, tichá chybovost beze změny.
+- Okno: po otevření souboru zmizí stránky předchozího a ukáže se „Načítám…“; strana z PDF má místo shody „text z PDF“;
+  vybraná záložka už není tučná (ořezávala se „Nápověda“).
+
 ## 0.3.1 – tiché chyby v číslech (2026-12-09, večer)
 
 - **Číslice bez čtení písmen** (D-025): nula přečtená oběma motory jako písmeno „o“ v poli hodnoty, desetinná čárka

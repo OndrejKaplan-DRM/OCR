@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .. import paths
-from . import checks, digits, layout, load, prep, sums, typo, vote
+from . import checks, digital, digits, layout, load, prep, sums, typo, vote
 from . import model as M
 from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
@@ -26,8 +26,10 @@ DIGIT_A = 0.95
 # tess = sada Tesseractu; primar = kdo čte každý řádek („oba“; „pp“ nebo „tess“ = druhý motor jen na sporných řádcích);
 # zkouska = otočení a sklon se zkouškou čtením (plný) nebo podle jistoty OSD a úhlu (rychlý).
 PROFILES = {
-    "plny": {"target_h": 32.0, "det_char": None, "tess": "best", "choices": False, "primar": "oba", "zkouska": True},
-    "rychly": {"target_h": 24.0, "det_char": 16.0, "tess": "fast", "choices": False, "primar": "oba", "zkouska": False},
+    "plny": {"target_h": 32.0, "det_char": None, "tess": "best", "choices": False, "primar": "oba", "zkouska": True,
+             "nula": True},
+    "rychly": {"target_h": 24.0, "det_char": 16.0, "tess": "fast", "choices": False, "primar": "oba", "zkouska": False,
+               "nula": False},             # samotná 0 proti o: v rychlém profilu 1 tichá chyba navíc (dvoumístné číslo → 0), 2026-12-10
 }
 
 
@@ -151,7 +153,9 @@ LOW_AGREEMENT = 0.75       # rychlý profil: pod touto shodou motorů (vzpříme
 def run_page(src: load.Source, eng: Engines, say=None) -> tuple[M.Page, prep.Prepared]:
     """say(druh, **údaje) hlásí průběh (okno ho kreslí jako čtecí rámečky; data jsou souřadnice upravené stránky).
     Rychlý profil vynechá určení otočení (OSD, 0,4 s na stranu); otočenou stránku pozná až podle nízké shody motorů
-    a přečte ji znovu s OSD."""
+    a přečte ji znovu s OSD. Digitální stránka PDF (viditelná textová vrstva) se nečte vůbec (D-026)."""
+    if src.layer is not None:
+        return digital.run_page(src, say)
     if eng.cfg["zkouska"]:
         return _run_page(src, eng, say, True)
     page, p = _run_page(src, eng, say, False)
@@ -241,6 +245,9 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
         flag = _count_flag(ln.ink, n, n_a, n_b)
         if flag:
             ln.flags.append(flag)
+        elif cfg.get("nula") and 0 <= ln.ink <= n:
+            vote.lone_zero(words)                          # samotná 0 proti o: jen když obraz nemá víc znaků
+
         page.lines.append(ln)
         say("hlas", i=k, slova=[[w.text, list(w.box), w.unsure] for w in words], n=n, ink=ln.ink, flag=flag)
     _place_checkboxes(page, boxes_cb)

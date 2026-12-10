@@ -82,3 +82,29 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   přečetl jen PP-OCR, se už neztratí (`pipeline.only_b`), a slovník nerozhoduje neshodu písmeno/číslice ani jednopísmenná
   slova. Skutečné dokumenty (plný): tichá chybovost 0,806 → 0,240 %, čísla 91,4 → 93,8 %, tichá čísla 14 → 2;
   vymyšlené: 1,504 → 1,192 %, žádná skupina horší; označeno 7,0 → 8,1 %.
+- **D-026 Digitální PDF se čte z textové vrstvy, bez OCR** (`core/textlayer.py`, `core/digital.py`, 2026-12-10, kritika
+  Ondřeje: „to není sken… ty věci jsou v PDF, měla by tam být funkce, která je prostě načte“). Stránka s **viditelnou**
+  vrstvou (aspoň 30 znaků, ≥ 90 % viditelných, ≤ 2 % znaků mimo běžné písmo) dává text, velikost (z PDF po půl bodech),
+  tučné a kurzívu (jméno písma, příznaky) a účaří přímo; linky z vektorové kresby (ne z obrazu: hrany fotek se kreslily
+  jako linky), rastrové obrázky jako obrázky. Rozvržení, kontrolní součty a výstupy jako u skenu; nesedící IBAN nebo
+  datum je chyba dokumentu, ne čtení (poznámka, ne „ke kontrole“). Svislý text se vynechá a hlásí. Neviditelná vrstva
+  (skenovací aplikace, jiné OCR) se za text nebere: všech 7 dokumentů OCR-testdata zůstává na OCR. Rastrové obrázky
+  uvnitř digitální strany se nečtou (technický výkres dával desítky nesmyslů ke kontrole). Ukázkové PDF od Ondřeje:
+  strany 2–5 dřív tichá chybovost 0,5–5,3 % za 8–22 s, teď přesný text za 0,01 s. `load.load(…, use_layer=False)`
+  čte i digitální stranu z obrazu (měření OCR proti vrstvě).
+- **D-027 Střídmá typografie** (`core/typo.py`, `export/docx_out.py`, 2026-12-10, kritika: „v jednom řádku tři písma,
+  dvě velikosti a něco tučně – něco je asi špatně; běžný text je konzervativní“). Obrazovka: třída velikosti potřebuje
+  ≥ 12 znaků a ≥ 4 % stránky, sousední třídy do 18 % se slijí, nejvýš 3 třídy; menšina řady (buňky tabulky) dostane
+  velikost řady; tučné se srovnává s mediánem 12 sousedních řádků (sken bývá nahoře tmavší), samostatné slovo jen
+  o 22 % silnější a ≥ 3 znaky. Skutečné stránky: velikostí 1–3 → 1–2, tučných slov 12–46 % → 0–27 %. Word: jedna
+  velikost textu pro celý dokument (medián ze zdroje, zmenšený do šířky stránky, 8–11 b.), tučné jen celé řádky,
+  čísla vpravo po sloupcích, buňky bez mezery pod textem, jazyk cs-CZ.
+- **D-028 Formulář bez linek podle polohy ve zdroji** (`export/form.py`, 2026-12-10): tabulka Wordu z rozvržení slévala
+  popisky a hodnoty různých řad do jedné buňky; teď Word = řady s tabulátory na místech sloupců zdroje (čísla pravým
+  tabulátorem), text = řady a sloupce oddělené tabulátory, Excel = řady a sloupce podle shluků začátků. Tabulky s linkami
+  zůstávají tabulkami. Měření dvojic popisek → hodnota ve Wordu počítá tabulátor jako mezeru: Word 88,3 % = text.
+- **D-029 Nula proti o/O** (`core/vote.py`, 2026-12-10): PP-OCR latin čte nulu jako o/O (na výplatních páskách 38 ze 108
+  označených znaků). Slovo jinak celé z číslic a oddělovačů → 0 bez označení; samotná 0 jen v plném profilu, když řádek
+  nemá méně znaků než obraz a nejde o předložku (v rychlém profilu dala tichou chybu: dvoumístné číslo → 0). Skutečné (plný): označeno
+  10,9 → 8,1 %, tichá 0,240 % beze změny; vymyšlené beze změny. Zahodit samotné „|“ jen od Tesseractu (zbytek linky):
+  zamítnuto, mění rámečky řádků a tím rozvržení (laboratoř tichých 40 → 70).

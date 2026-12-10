@@ -248,6 +248,8 @@ class MainWindow(QMainWindow):
         self.live.stop_replay()
         self.path = path
         self.doc = None
+        self.images, self.pixmaps = [], []
+        self.panels.reset(os.path.basename(path))
         self.setWindowTitle(f"{os.path.basename(path)} – {APP}")
         self.set_file_label(os.path.basename(path), 0, os.path.getsize(path) if os.path.exists(path) else 0)
         config.add_recent(path)

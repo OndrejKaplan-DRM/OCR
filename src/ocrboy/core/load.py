@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image, ImageOps
 
+from . import textlayer
+
 Image.MAX_IMAGE_PIXELS = 400_000_000
 MAX_SIDE = 12000          # obří fotka se zmenší (víc než 12 000 bodů na straně nic nepřidá a stojí paměť)
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".gif", ".jfif"}
@@ -24,8 +26,9 @@ class Source:
     dpi: float
     index: int
     origin: str                      # "obrazek", "pdf-obrazek", "pdf-vykresleni"
-    text_layer: str = ""             # text, který PDF už má (k porovnání; nikdy se nebere za pravdu)
+    text_layer: str = ""             # text, který PDF už má (u skenu jen k porovnání, nikdy se nebere za pravdu)
     info: dict = field(default_factory=dict)
+    layer: dict | None = None        # digitální stránka: řádky, linky a obrázky z vrstvy PDF (D-026), OCR se nepouští
 
 
 def _limit(img: Image.Image) -> Image.Image:
@@ -95,7 +98,7 @@ def _placed_image(page):
     return np.asarray(_limit(canvas)).copy(), 72 * z
 
 
-def load_pdf(path: str, pages: list[int] | None = None, password: str = "") -> list[Source]:
+def load_pdf(path: str, pages: list[int] | None = None, password: str = "", use_layer: bool = True) -> list[Source]:
     import pymupdf
     out = []
     with pymupdf.open(path) as doc:
@@ -104,21 +107,27 @@ def load_pdf(path: str, pages: list[int] | None = None, password: str = "") -> l
         for i in range(doc.page_count) if pages is None else pages:
             page = doc[i]
             text = page.get_text("text").strip()
+            kind = textlayer.classify(page)
             placed = _placed_image(page) if not text else None
             if placed is not None:
                 rgb, dpi = placed
-                out.append(Source(rgb, dpi, i, "pdf-obrazek", text))
+                out.append(Source(rgb, dpi, i, "pdf-obrazek", text, {"vrstva": kind}))
                 continue
             pix = page.get_pixmap(dpi=300, alpha=False)
             rgb = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n)[:, :, :3].copy()
-            out.append(Source(rgb, 300.0, i, "pdf-vykresleni", text))
+            src = Source(rgb, 300.0, i, "pdf-vykresleni", text, {"vrstva": kind})
+            if kind["vrstva"] == "digitalni" and use_layer:
+                src.layer = textlayer.extract(page, 300.0)
+                src.origin = "pdf-text"
+            out.append(src)
     return out
 
 
-def load(path: str, pages: list[int] | None = None) -> list[Source]:
+def load(path: str, pages: list[int] | None = None, use_layer: bool = True) -> list[Source]:
+    """use_layer=False: i digitální stránku číst z obrazu (měření OCR proti vrstvě, ruční volba „číst z obrazu“)."""
     ext = os.path.splitext(path)[1].lower()
     if ext == ".pdf":
-        return load_pdf(path, pages)
+        return load_pdf(path, pages, use_layer=use_layer)
     if ext in IMAGE_EXT or not ext:
         src = load_image(path)
         return src if pages is None else [s for s in src if s.index in pages]

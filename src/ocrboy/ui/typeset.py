@@ -174,5 +174,8 @@ def stats(placed: list[Placed]) -> dict:
                 break
             if min(ax1, bx1) - max(ax0, bx0) > 1 and min(ay1, by1) - max(ay0, by0) > 0.5 * (ay1 - ay0):
                 over += 1
+    bold = sum(1 for p in placed if p.word.bold)
+    mixed = sum(1 for ps in by_line.values() if len({p.word.bold for p in ps}) > 1)
     return {"sire_stranky": round(kp, 3), "velikosti_px": sizes, "pocet_velikosti": len(sizes), "slov": len(placed),
+            "tucne_pct": round(100 * bold / len(placed), 1), "radku_smisenych": mixed,
             "zuzeno_pod_mez_pct": round(100 * squeezed, 1), "na_mezi_pct": round(100 * at_limit, 1), "prekryvy": over}

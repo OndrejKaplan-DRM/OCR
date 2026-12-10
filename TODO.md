@@ -4,6 +4,11 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
+- [ ] **Po kritice 2026-12-10** (0.4.0 hotovo: textová vrstva, střídmá typografie, formuláře podle zdroje, 0/o):
+      ověřit s Ondřejem na jeho souborech; rastrové obrázky v digitální straně (číst, nebo jen ukázat?); „Ke kontrole“
+      bez šumu z razítek a okrajů; nápověda hned po ruce a srozumitelnější panel vlevo; „|“ ze zbytku linky vyřadit
+      z rámečku řádku před rozvržením (D-029, zamítnutá varianta po slovech); viditelná, ale nesmyslná vrstva PDF
+      (latinský šum) poznat slovníkem nebo vzorkem OCR (D-026).
 - [ ] **Zbylé tiché chyby skutečných dokumentů** (plný 0,24 %): í/ý bez čárky (oba motory shodně), tečka za zkratkou,
       vypadlá hodnota s jednotkou na rozmazaném skenu. Kontrola háčků a čárek z obrazu (viz níže).
 - [ ] Okno: přepínač profilu plný/rychlý (zatím jen CLI `--profil`). Rychlý profil držet ~2× (Ondřej 2026-12-09).
@@ -13,7 +18,7 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 - [ ] Zvýrazňovač: poznat žlutou plochu pod slovem a ve výstupu ji ukázat jako zvýraznění (teď se jen nebere jako razítko).
 - [ ] Sazba: patkové písmo zdroje poznat (patky na tazích) a kreslit patkovým; kurzíva; číslo vpravo zarovnané v buňce, když
       sloupec nemá ≥ 3 řádky pro vodítko.
-- [ ] Kontrolní součty: rozdíl (11 285 − 2 128 = 9 157), DPH (21 % ze základu), součin (hodiny × sazba); řádek „Celkem“, který
+- [ ] Kontrolní součty: rozdíl (10 000 − 1 175 = 8 825), DPH (21 % ze základu), součin (hodiny × sazba); řádek „Celkem“, který
       nesedí, označit. Diakritika: počet háčků a čárek z obrazu proti textu (další kontrola bez čtení písmen).
 - [ ] Průchod naživo: krokování po událostech (F6 = 1×, Shift+F6 = 0,35× hotovo).
 - [ ] Sazba: notář strana 2 má 10 drobných překryvů slov (hustý odstavec, čárky a pomlčky); řádky dvou sloupců, které rozvržení slilo do jednoho, kreslit po kusech (teď jen vlastní účaří slova).
