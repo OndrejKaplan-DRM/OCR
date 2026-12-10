@@ -29,3 +29,13 @@ Max 40 řádků. Formát: `- [rozsah] pravidlo. (důkaz, datum)`.
 - **Formulář bez linek do Wordu jako řádky s tabulátory, ne tabulka** (2026-12-10): tabulka z rozvržení slévala popisky
   různých řad do buňky (Ondřej: „působí to amatérsky“); řady podle účaří a tabulátory na místech sloupců zdroje drží
   dvojice popisek → hodnota stejně jako text (Word 88,3 % = text). `export/form.py`.
+- **Fotka listu přes celý záběr: narovnání listu jen s pojistkami** (2026-12-10, D-030): čtyřúhelník z okrajů podkladu
+  zkosil text o 20–25° nebo uřízl spodek. Nalezený list se nebere, když mimo něj zůstane > 4 % textových komponent nebo
+  zhorší sklon dlouhých řádků o > 2,5°; sklon z řádků, ne z projekce (ta u dopisu s razítkem ukázala 3°). 22 fotek: znaky
+  66,8 → 98,7 %. Prohnutý list: parabola sklonu řádků + remap.
+- **Čárka nad i: slovník bez četností nestačí, četnost jen u drobného písma** (2026-12-10, D-031/D-032): slovník z Tesseractu
+  má tvary bez čárek („Misto“) a nemá platné tvary („poučeni“), takže opravuje správné. Četnost slov (wordfreq) rozhoduje
+  jen tam, kde obraz rozhodnout nemůže (zdroj < 10,5 bodu); jinak vzácný správný tvar zkazí. Průchod až v pořadí čtení,
+  jinak se „opraví“ kus rozděleného slova. Skeny 100 dpi: tiché diakritiky 38 → 18 slov.
+- **Část listu vzhůru nohama se čte po řádcích a celá oblast se otočí kolem středu** (2026-12-10, D-031): otočení stránky
+  rozhoduje pás uprostřed; jednotlivé otočené řádky bez skupiny by se přečetly v obráceném pořadí. Strana 22 → 64 %.

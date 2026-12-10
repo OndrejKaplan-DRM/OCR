@@ -135,12 +135,20 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-00. **Další krok podle Ondřeje (2a):** rukopis ve formulářích označit jako nečitelný místo tichého šumu, podtisk
-    (vlnovky) odfiltrovat. Pak „dokument jako celek“ (stejná jména a čísla na více stranách hlasují, dva skeny téže
-    strany hlasují) a noví svědci čísel (RČ bez lomítka, VIN, laboratorní vztahy). Vize a pořadí: deník 2026-12-10 23:08.
-    Skeny 100 dpi: zbývá pád slova (dětí/děti) – kontext věty; odpad z razítek a log. Formuláře
-    s podtiskem a rukopisem (sken100-formular) jsou nejslabší: rukopis nečíst, ale označit; podtisk odfiltrovat.
-    Souběžná sešna PDF-boy dostala tutéž sadu: její pravdu porovnat s naší (MANIFEST v OCR-testdata).
+00. **Pořadí práce (Ondřej 2026-12-11 00:10: „2a“, pak „ABC“)** – vize sady nástrojů v deníku 2026-12-10 23:08 a v projektu
+    claude.ai `claude/Sada_Boy_spoluprace_2026-12-10.md` (role, smlouva), smlouva PDF-boy ↔ OCR-boy v PDF-boy `docs/SYNC_OCR.md`.
+    - **2a:** rukopis ve formulářích jako zvláštní třída (označit jako nečitelný, ne tichý šum), ochranný podtisk (vlnovky)
+      odfiltrovat, razítka do oblouku nečíst. Formuláře (`sken100-formular`) mají tichou chybovost 17,1 %.
+    - **A – dokument jako celek a svědci čísel:** stejná entita na více stranách hlasuje (jméno, RČ, VIN, SPZ, šablonové
+      hlavičky), dva skeny téže strany hlasují (i pro í/i); RČ bez lomítka (dělitelnost 11 + datum narození na téže straně),
+      VIN (17 znaků bez I, O, Q), kódy MKN-10, laboratorní vztahy (MCV = HCT/RBC, MCH, MCHC = HGB/HCT, PCT, RATIO = APTT/APTTN,
+      osmolalita), pořadí dat. Nápad PDF-boy: poznat druh úředního formuláře a tištěné popisky vzít ze šablony.
+    - **B – spis stránky a napojení PDF-boy:** model JSON se `"smlouva": 1` (slova s rámečky v bodech stránky, stav jistoty,
+      bloky, tabulky, značky) + stopy „proč“ u každé opravy; PDF-boy volá `OCRboy-cli prevod … --proces MODEL.json --profil
+      rychly` (schváleno u PDF-boy 2026-12-11 00:06, podmínka 0,1 % padá); `nastroj.json` pro sadu `Boy\`.
+    - **C – kontext věty:** pád podle souseda („měkkých částí“ → í), dvojice slov; návrh ano, tiché přepsání tiskového
+      překlepu ne.
+    Skeny 100 dpi zbývá: pád slova (dětí/děti), odpad z razítek a log.
 0. **Ondřejova kritika 2026-12-10** (`docs/DECISIONS.md` D-026–D-029): zeptat se, jak působí 0.4.0 na jeho souborech
    (digitální PDF, Word z výplatní pásky). Otevřené z kritiky: (a) rastrové obrázky uvnitř digitální strany se nečtou;
    (b) „Ke kontrole“ ukazuje výřezy i z šumu (razítko, okraj) – zvážit skrytí jednopísmenných nesmyslů; (c) nápověda
