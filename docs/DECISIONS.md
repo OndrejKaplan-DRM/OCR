@@ -108,3 +108,13 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   nemá méně znaků než obraz a nejde o předložku (v rychlém profilu dala tichou chybu: dvoumístné číslo → 0). Skutečné (plný): označeno
   10,9 → 8,1 %, tichá 0,240 % beze změny; vymyšlené beze změny. Zahodit samotné „|“ jen od Tesseractu (zbytek linky):
   zamítnuto, mění rámečky řádků a tím rozvržení (laboratoř tichých 40 → 70).
+- **D-030 Fotky listů přes celý záběr a prohnuté řádky** (`core/prep.py`, `core/dewarp.py`, `core/pipeline.py`,
+  2026-12-10, skutečný dokument: 22 fotek A4 mobilem, pravda ve dvou nezávislých přepisech, které se shodují na slovo).
+  (1) Narovnání listu (D-040 z PDF-boy) na listu přes celý záběr bralo okraje podkladu: text zkosený o 20–25° nebo
+  uříznutý spodek. Nalezený list se teď nebere, když mimo něj zůstane víc než 4 % textových komponent nebo když by
+  zhoršil sklon dlouhých řádků o víc než 2,5° (sklon z řádků, ne projekcí – ta u dopisu s razítkem ukázala 3°).
+  (2) Prohnutý list: sklon řádků se po stránce měnil o 1–4°, detektor pak bral do výřezu i sousední řádek. Sklon
+  každého dlouhého řádku z tahů písmen → parabola podle výšky → posun sloupců (remap), když se sklon mění aspoň o 0,8°;
+  0,2 s na stranu. (3) Jednotný sklon se rovná vždy, když řádek přes šířku textu stoupne o víc než 0,6 výšky písma
+  (dřív rozhodovala zkouška čtením pásu, která slití řádků nepozná). Těch 22 fotek (plný): znaky 66,8 → 98,7 %,
+  tichá chybovost 28,6 → 0,43 %; výplatní pásky beze změny; vymyšlené strany beze zhoršení.

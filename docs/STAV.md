@@ -3,6 +3,17 @@
 Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
 Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
 
+## Verze 0.5.0 – fotky listů přes celý záběr (2026-12-10, večer)
+
+Ondřej poslal 22 fotek vícestránkového dokumentu. Pravdu přepsaly nezávisle sešna PDF-boy i OCR-boy; oba přepisy se shodují
+na slovo (jediný rozdíl: useknuté záhlaví jedné strany, v obou `# nejisté`). Uloženo v soukromém OCR-testdata.
+
+- Narovnání listu s pojistkami (text mimo list, zkosení řádků), narovnání prohnutých řádků (`core/dewarp.py`),
+  sklon rovnat vždy, když dlouhé řádky splývají (D-030).
+- Těch 22 stran (plný profil): znaky **66,8 → 98,7 %**, tichá chybovost **28,6 → 0,43 %**. Zbytek: kurzíva (2 strany),
+  rozmazané strany, slovenské „ô“ (Tesseract ces ho nemá), m², ½, slovníková diakritika (-i čtené jako -í).
+- Skutečné dokumenty celkem (28 stran): `docs/MERENI_SKUTECNE.md`.
+
 ## Verze 0.4.0 – po Ondřejově kritice (2026-12-10, v noci)
 
 Kritika (screenshoty, hlasovka 19 min, 2026-12-10 01:32): UI se líbí, ale OCR „na velice špatné úrovni“ – na digitálním
@@ -107,6 +118,8 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
+00. Další sada skenů od Ondřeje (zip 2026-12-10 20:26, ~100 DPI) – stejné zadání (pravda, PDF, měření), souběžně i sešna
+    PDF-boy: nejdřív zkontrolovat, co je v OCR-testdata (`MANIFEST.md`), a pravdy porovnat (dvě nezávislé = ověření).
 0. **Ondřejova kritika 2026-12-10** (`docs/DECISIONS.md` D-026–D-029): zeptat se, jak působí 0.4.0 na jeho souborech
    (digitální PDF, Word z výplatní pásky). Otevřené z kritiky: (a) rastrové obrázky uvnitř digitální strany se nečtou;
    (b) „Ke kontrole“ ukazuje výřezy i z šumu (razítko, okraj) – zvážit skrytí jednopísmenných nesmyslů; (c) nápověda

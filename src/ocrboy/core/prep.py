@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from . import photo
+from . import dewarp, photo
 
 TARGET_H = 32.0          # medián výšky spojitých tahů po zvětšení
 MAX_ANGLE = 10.0         # největší sklon, který se hledá (víc = spíš otočená stránka)
@@ -67,6 +67,64 @@ def skew_angle(gray: np.ndarray) -> float:
     coarse = max(np.arange(-MAX_ANGLE, MAX_ANGLE + 0.01, 0.5), key=score)
     fine = max(np.arange(coarse - 0.5, coarse + 0.51, 0.05), key=score)
     return round(float(fine), 2)
+
+
+def _line_tilt(rgb: np.ndarray) -> float | None:
+    """Medián sklonu dlouhých řádků ve stupních (vážený délkou), nebo None, když jich je málo."""
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    k = min(1.0, 2000 / max(g.shape))
+    g = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else g
+    lines = dewarp.line_slopes(g, char_height(g) or 20.0)
+    if len(lines) < 3:
+        return None
+    s = np.array([t[1] for t in lines])
+    return float(np.degrees(np.arctan(np.median(s))))
+
+
+def _straight_text(before: np.ndarray, after: np.ndarray) -> bool:
+    """Narovnání listu nesmí text zkosit. Fotka listu, který vyplňuje celý záběr a leží na dalších listech, dala
+    čtyřúhelník z okrajů podkladu: text po narovnání svíral 20–25° a stránky se ztratily (22 fotek 2026-12-10,
+    7 z 22 stran pod 50 % znaků). Sklon řádků po narovnání tedy nesmí být o víc než 2,5° horší než před ním.
+    Sklon se měří z dlouhých řádků (dewarp.line_slopes), ne projekcí: ta na dopisu s velkým razítkem ukázala 3°
+    u rovného textu."""
+    b = _line_tilt(before)
+    if b is None:
+        return True
+    a = _line_tilt(after)
+    return a is not None and abs(a) <= abs(b) + 2.5      # řádky po narovnání nejdou změřit = narovnání je rozbilo
+
+
+TEXT_OUTSIDE = 0.04        # víc textu mimo nalezený list: list je jen část stránky (podklad, ohyb)
+
+
+def _text_outside(before: np.ndarray, corners) -> float:
+    """Podíl textových komponent fotky, které leží mimo nalezený list. Čtyřúhelník z okrajů podkladu uřízl
+    spodek stránky (22 fotek, str. 7: chybělo 8 řádků, znaky 82 %)."""
+    g = cv2.cvtColor(before, cv2.COLOR_RGB2GRAY)
+    k = 1400 / max(g.shape)
+    g = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    bw = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 15)
+    n, _l, st, cen = cv2.connectedComponentsWithStats(bw, 8)
+    hs = st[1:, 3]
+    ok = (hs >= 4) & (hs <= 40) & (st[1:, 2] <= 3 * hs) & (st[1:, 4] >= 8)
+    if ok.sum() < 50:
+        return 0.0
+    med = float(np.median(hs[ok]))
+    ok &= (hs > 0.5 * med) & (hs < 2.0 * med)                  # písmena, ne šum a ne okraje listů
+    poly = (np.array(corners, np.float32) * k).reshape(-1, 1, 2)
+    out = sum(1 for i in np.nonzero(ok)[0] if cv2.pointPolygonTest(poly, tuple(map(float, cen[i + 1])), False) < 0)
+    return out / max(1, int(ok.sum()))
+
+
+def _bad_sheet(before: np.ndarray, after: np.ndarray, back) -> str:
+    """Důvod, proč nalezený list nebrat (prázdný řetězec = brát)."""
+    h, w = after.shape[:2]
+    corners = [back(0, 0), back(w - 1, 0), back(w - 1, h - 1), back(0, h - 1)]
+    if _text_outside(before, corners) > TEXT_OUTSIDE:
+        return "nezahrnuje celý text"
+    if not _straight_text(before, after):
+        return "by zkosil text"
+    return ""
 
 
 def rotate(img: np.ndarray, angle: float, fill: int | tuple = 255) -> np.ndarray:
@@ -132,6 +190,11 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, t
     st = photo.straighten(Image.fromarray(rgb))
     corners = None
     if st is not None:
+        why = _bad_sheet(rgb, np.asarray(st[0]), st[2])
+        if why:
+            st = None
+            steps.append(f"fotka: nalezený list {why}, čte se bez narovnání")
+    if st is not None:
         flat, dpi_est, back = st
         fw, fh = flat.size
         corners = [back(0, 0), back(fw - 1, 0), back(fw - 1, fh - 1), back(0, fh - 1)]
@@ -162,6 +225,10 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, t
             steps.append(f"otočení o {deg}° zamítnuto zkouškou čtení")
     if scale != 1.0:
         steps.append(f"zvětšeno ×{scale:.2f}")
+    dw = dewarp.straighten_lines(gray, rgb, char_height(gray) or target_h)
+    if dw is not None:                                   # prohnutý list: sklon řádků se po stránce mění (D-030)
+        gray, rgb, spread = dw
+        steps.append(f"řádky narovnány (sklon se po stránce měnil o {spread:.1f}°)")
     info["vyska_tahu"] = char_height(gray)
     info["meritko"] = round(scale, 3)
     info["sklon"] = skew_angle(gray)

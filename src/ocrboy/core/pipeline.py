@@ -96,9 +96,13 @@ def _decide_skew(p: prep.Prepared, eng: Engines) -> prep.Prepared:
     a = p.info.get("sklon", 0.0)
     if abs(a) < 0.15:
         return p
-    if abs(a) >= 1.0 or not eng.cfg["zkouska"]:  # zřetelný sklon rovnat vždy (šikmé řádky kazí výřezy víc než převzorkování)
-        return prep.apply_skew(p, a)
     ch = p.info.get("vyska_tahu") or 30
+    rise = abs(np.tan(np.radians(a))) * p.gray.shape[1] * 0.8          # o kolik šikmý řádek přes šířku textu stoupne
+    if abs(a) >= 1.0 or rise >= 0.6 * ch or not eng.cfg["zkouska"]:
+        # zřetelný sklon rovnat vždy: šikmé řádky kazí výřezy víc než převzorkování; dlouhý řádek, který stoupne
+        # o víc než 0,6 výšky písma, detektor slije se sousedním (22stránková fotka 2026-12-10, str. 19: −0,7° na 3 000 bodech,
+        # zkouška čtením pásu to nepoznala a ztratily se celé řádky)
+        return prep.apply_skew(p, a)
     before = _strip_score(eng, p.gray, ch)
     cand = prep.Prepared(p.rgb, p.gray, p.dpi, dict(p.info, kroky=list(p.info["kroky"])))
     cand = prep.apply_skew(cand, a)

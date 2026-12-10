@@ -1,5 +1,12 @@
 # Změny
 
+## 0.5.0 – fotky listů přes celý záběr, prohnuté řádky (2026-12-10, večer)
+
+- **Narovnání listu s pojistkami** (D-030): list nalezený z okrajů podkladu se nebere, když by uřízl text nebo ho zkosil.
+- **Prohnuté řádky** (`core/dewarp.py`): sklon řádků měnící se po stránce se srovná posunem sloupců obrazu.
+- **Sklon rovnat vždy, když by dlouhé řádky splývaly** (stoupání přes šířku textu > 0,6 výšky písma).
+- Skutečný 22stránkový dokument vyfocený mobilem (nová pravda v OCR-testdata): znaky 66,8 → 98,7 %, tichá chybovost 28,6 → 0,43 %.
+
 ## 0.4.0 – digitální PDF bez OCR, střídmá typografie (2026-12-10)
 
 - **Digitální PDF se čte z textové vrstvy** (D-026): přesný text, velikost, tučné a linky z PDF za setiny sekundy, bez

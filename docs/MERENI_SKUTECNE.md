@@ -7,13 +7,13 @@ mobilem na stole.
 
 ## Profil plny
 
-OCR-boy 0.3.1, 2026-12-10 02:15, Linux (2 jádra), 6 stran, 5834 znaků, 1041 slov, 324 čísel, 239 dvojic. **Tichá chybovost 0.240 %** (cíl ≤ 0,1 %), slova F1 94.8 %, čísla 93.8 %, falešná čísla 19 (z toho tichá 2).
+OCR-boy 0.5.0, 2026-12-10 21:02, Linux (2 jádra), 28 stran, 57867 znaků, 10380 slov, 1325 čísel, 239 dvojic. **Tichá chybovost 0.408 %** (cíl ≤ 0,1 %), slova F1 96.1 %, čísla 96.0 %, falešná čísla 82 (z toho tichá 9).
 
 | druh | stran | znaky % | **tichá chybovost %** | označeno slov % | slova F1 % | čísla % | falešná čísla | tichá čísla | dvojice text / Word / Excel % | s/str |
 |---|---|---|---|---|---|---|---|---|---|---|
-| foto | 3 | 99.04 | **0.073** | 5.4 | 96.8 | 97.1 | 4 | 0 | 95 / 95 / 63 | 7.7 |
-| sken | 3 | 97.20 | **0.628** | 14.4 | 90.3 | 88.2 | 15 | 2 | 81 / 81 / 80 | 5.9 |
-| **celkem** | 6 | 98.49 | **0.240** | 8.1 | 94.8 | 93.8 | 19 | 2 | 88 / 88 / 71 | 6.8 |
+| foto | 25 | 98.75 | **0.401** | 5.1 | 96.3 | 96.8 | 67 | 7 | 95 / 95 / 62 | 11.8 |
+| sken | 3 | 97.20 | **0.628** | 14.4 | 90.3 | 88.2 | 15 | 2 | 81 / 81 / 80 | 6.1 |
+| **celkem** | 28 | 98.70 | **0.408** | 5.4 | 96.1 | 96.0 | 82 | 9 | 88 / 88 / 71 | 11.1 |
 
 ## Profil rychly
 
