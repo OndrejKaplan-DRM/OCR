@@ -4,8 +4,13 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **Skeny 100 dpi** (D-031): í čtené jako i (slovník s četnostmi, nebo čárka z obrazu); rukopis ve formulářích
-      označit jako nečitelný místo tichého šumu; ochranný podtisk (vlnovky) odfiltrovat; razítka do oblouku nečíst.
+- [ ] **2a (Ondřej 2026-12-10):** rukopis ve formulářích označit jako nečitelný místo tichého šumu; ochranný podtisk
+      (vlnovky) odfiltrovat; razítka do oblouku nečíst.
+- [ ] **Dokument jako celek:** stejná entita na více stranách hlasuje (jméno, RČ, VIN, SPZ), dva skeny téže strany hlasují.
+- [ ] **Svědci čísel:** RČ bez lomítka (mod 11), VIN, laboratorní vztahy (MCV = HCT/RBC, MCH, MCHC, PCT, RATIO).
+- [ ] **Kontext věty:** pád podle sousedního slova (měkkých částí → í), dvojice slov.
+- [ ] **Spis stránky** (kandidáti + stopy „proč“) jako společný formát pro OCR-boy, PDF-boy a okno; rychlé a přesné nástroje
+      po oblastech (vize Ondřeje 2026-12-10).
 - [ ] Porovnat pravdu sady 2026-12-10 (20 skenů) s pravdou sešny PDF-boy, až ji uloží.
 - [ ] **Po kritice 2026-12-10** (0.4.0 hotovo: textová vrstva, střídmá typografie, formuláře podle zdroje, 0/o):
       ověřit s Ondřejem na jeho souborech; rastrové obrázky v digitální straně (číst, nebo jen ukázat?); „Ke kontrole“

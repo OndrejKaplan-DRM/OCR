@@ -132,4 +132,11 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   (3) Zamítnuto: doplnit čárku nad i, když slovo není ve slovníku a právě jedna varianta s í je. Slovník z Tesseractu
   má tvary bez čárek a nemá některé platné tvary, takže opravoval správná slova (fotky: 4 slova horší) a chybná
   nechal (skeny: tichých jen 291 → 285). Znovu se slovníkem s četnostmi slov.
+- **D-032 Čárka nad i v drobném písmu podle četnosti slov** (`core/accents.py`, `data/ces_freq_i.txt.gz`,
+  `packaging/make_freq.py`, 2026-12-10, Ondřej: „1a“, wordfreq schválen). Když je písmo ve zdroji nižší než 10,5 bodu
+  obrazu (sken 100 dpi ~8, fotka drobné pásky ~9; fotka A4 ~28 a 200 dpi ~12 se netýká), čárka nad í splývá s tečkou
+  a oba motory se pletou shodně. Slovo, jehož varianta s prohozeným i/í je v češtině aspoň 10× častější (zipf o 1,0),
+  se opraví; aspoň 2× častější se jen označí. Varianta pod zipf 1,5 nevyhrává nikdy; kus rozděleného slova na konci
+  a začátku řádku se nechá (průchod až v pořadí čtení). Četnosti z wordfreq 3.1.1 (data CC BY-SA 4.0), jen slova s i/í,
+  1,6 MB. Proti D-031 (slovník bez četností) nic neopravuje při větším písmu, kde motory čárku vidí.
 

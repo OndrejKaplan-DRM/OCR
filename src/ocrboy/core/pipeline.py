@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .. import paths
-from . import checks, digital, digits, flip, layout, load, prep, sums, typo, vote
+from . import accents, checks, digital, digits, flip, layout, load, prep, sums, typo, vote
 from . import model as M
 from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
@@ -279,6 +279,8 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
     page.rules = [list(map(int, r)) for r in hs + vs]
     page.marks = [{"box": list(map(int, m.box)), "role": m.role} for m in shown]
     finish_page(page, text)
+    page.prep["carky_i"] = accents.apply(page, accents.source_height(p.info))   # drobné písmo: í/i podle četnosti (D-032),
+    # až v pořadí čtení: kus rozděleného slova („vý-chozímu“) se pozná podle konce předchozího řádku
     page.prep["cislice"] = digits.apply(page, text)        # písmena místo číslic, čárka/tečka podle tvaru
     sums.apply(page)
     say("kontroly", kontroly=page.checks)

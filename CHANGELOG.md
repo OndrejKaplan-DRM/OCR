@@ -1,5 +1,13 @@
 # Změny
 
+## 0.6.1 – čárka nad i v drobném písmu podle četnosti slov (2026-12-10, noc)
+
+- **Čárka nad i** (D-032): ve skenech kolem 100 dpi se „í“ čte jako „i“ (čárka splyne s tečkou). Slovo, jehož varianta
+  s prohozeným i/í je v češtině aspoň 10× častější, se opraví, aspoň 2× častější se označí. Větší písmo beze změny.
+- Četnosti českých slov z wordfreq (data CC BY-SA 4.0) v `data/ces_freq_i.txt.gz`; sestavení `packaging/make_freq.py`.
+- Skeny 100 dpi (text): tichá chybovost 1,249 → 1,154 %, dvojice popisek → hodnota 75 → 86 %; celá sada 20 skenů
+  6,43 → 6,33 %; fotky a vymyšlené strany beze změny.
+
 ## 0.6.0 – část listu vzhůru nohama, políčka ve formulářích s drobným písmem (2026-12-10, noc)
 
 - **Řádky vzhůru nohama** (D-031): přeložený list s částí textu otočenou o 180° se přečte i v otočené části, ve

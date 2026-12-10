@@ -3,6 +3,13 @@
 Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
 Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
 
+## Verze 0.6.1 – čárka nad i podle četnosti slov (2026-12-10, noc)
+
+- `core/accents.py` (D-032): v drobném písmu (zdroj < 10,5 bodu) se í/i rozhoduje četností slov (wordfreq, CC BY-SA 4.0).
+  Skeny 100 dpi (text): tichá 1,249 → 1,154 %; zbývá pád slova (dětí/děti), který potřebuje kontext věty.
+- Ondřejova vize (2026-12-10 23:08, deník): nástroje po oblastech, zvlášť rychlé a zvlášť přesné, spolupracují; OCR
+  jako detektivka z nezávislých stop (četnost, téma, kontext, souvislosti v dokumentu, soukromý kontext případu).
+
 ## Verze 0.6.0 – část listu vzhůru nohama, políčka v drobném formuláři (2026-12-10, noc)
 
 - Nová skutečná sada: 20 skenů v 100 dpi (2 v 200 dpi), text i formuláře s ochranným podtiskem, razítky a rukopisem;
@@ -128,10 +135,10 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-00. **Skeny 100 dpi** (sada 2026-12-10, `MERENI_SKUTECNE.md` druhy sken100*): zbývající tiché chyby jsou í čtené jako i
-    (čárka se ve skenu slije s tečkou; oba motory shodně), vypadlé slovo pod razítkem, odpad z razítek a log. Nápady:
-    slovník s četnostmi slov (doplnit í jen u výrazně častější varianty; Tesseractový slovník nestačí, D-031), čárka
-    nad i z obrazu (výška a sklon značky nad kmenem), razítko poznat podle kruhu a textu do oblouku. Formuláře
+00. **Další krok podle Ondřeje (2a):** rukopis ve formulářích označit jako nečitelný místo tichého šumu, podtisk
+    (vlnovky) odfiltrovat. Pak „dokument jako celek“ (stejná jména a čísla na více stranách hlasují, dva skeny téže
+    strany hlasují) a noví svědci čísel (RČ bez lomítka, VIN, laboratorní vztahy). Vize a pořadí: deník 2026-12-10 23:08.
+    Skeny 100 dpi: zbývá pád slova (dětí/děti) – kontext věty; odpad z razítek a log. Formuláře
     s podtiskem a rukopisem (sken100-formular) jsou nejslabší: rukopis nečíst, ale označit; podtisk odfiltrovat.
     Souběžná sešna PDF-boy dostala tutéž sadu: její pravdu porovnat s naší (MANIFEST v OCR-testdata).
 0. **Ondřejova kritika 2026-12-10** (`docs/DECISIONS.md` D-026–D-029): zeptat se, jak působí 0.4.0 na jeho souborech
