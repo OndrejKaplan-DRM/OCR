@@ -1,0 +1,28 @@
+{
+ "verze": "0.7.0",
+ "kroky": [
+  "✓ jádro přečetlo 37 z 37 slov",
+  "✓ DOCX, XLSX, TXT, JSON uloženy",
+  "✓ tabulka rozpoznána (tabulátory v textu)",
+  "✓ okno: rozpoznání přes proces OCRboy-cli"
+ ],
+ "chyby": [],
+ "jadro_s": 4.2,
+ "slova_nalezena": "37/37",
+ "strana": {
+  "znaku": 199,
+  "slov": 42,
+  "radku": 12,
+  "stavy": {
+   "ok": 198,
+   "vote": 0,
+   "unsure": 1,
+   "one": 0
+  },
+  "slov_ke_kontrole": 1,
+  "radku_ke_kontrole": 0,
+  "shoda": 0.995,
+  "semafor": "zluta"
+ },
+ "okno_s": 6.1
+}

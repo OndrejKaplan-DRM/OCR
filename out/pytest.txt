@@ -1,0 +1,12 @@
+..............s....................................................ssss. [ 90%]
+........                                                                 [100%]
+============================= slowest 8 durations =============================
+15.64s call     tests/test_ui.py::test_full_flow_open_recognize_verify_fix_export
+10.08s call     tests/test_core.py::test_fast_profile_reads_letter_faster_and_upside_down_page_via_osd
+7.11s call     tests/test_core.py::test_pipeline_reads_clean_letter_and_flags_little
+4.43s call     tests/test_flip.py::test_upside_down_half_is_read_in_order
+0.70s call     tests/test_photo.py::test_sheet_that_tilts_text_is_rejected
+0.51s call     tests/test_photo.py::test_bent_lines_are_straightened
+0.43s call     tests/test_photo.py::test_sheet_that_cuts_text_is_rejected
+0.37s call     tests/test_ui.py::test_window_start_does_not_load_core
+75 passed, 5 skipped in 41.43s

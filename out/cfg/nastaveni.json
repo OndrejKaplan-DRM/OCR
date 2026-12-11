@@ -1,0 +1,18 @@
+{
+ "ui.font_pt": 9,
+ "ui.split": 0.5,
+ "ui.panel": "kontrola",
+ "ui.counts": true,
+ "ui.show_voted": false,
+ "ui.sync": true,
+ "ui.loupe": false,
+ "ui.loupe_mag": 2.5,
+ "ui.rulers": false,
+ "ui.grid": false,
+ "ui.guides": false,
+ "ui.live": true,
+ "ui.replay_speed": 1.0,
+ "ui.replay_slow": 0.35,
+ "export.mark": true,
+ "recent": []
+}

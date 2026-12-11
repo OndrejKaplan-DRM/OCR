@@ -1,0 +1,22 @@
+Faktura č. 2026438
+
+Datum vystavení: 17. 6. 2026 Splatnost: 24. 2. 2026 Variabilní symbol: 41654526
+
+č.	Položka	Množství	Cena za kus	Celkem
+1	Sešit linkovaný A5	3	149,00	447,00
+2	Čisticí ubrousky na displej	12	8,40	100,80
+3	Datová kabel USB-C, 1,5 m	1	8,40	8,40 a
+4	Kalkulačka stolní	2	249,90	499,80
+5	Zvýrazňovač, sada 4 barvy	20	3 490,00	69 800,00
+6	Pořadač pákový 75 mm	5	39,90	199,50
+7	Kancelářský papír A4, 80 g/m²	20	1 290,00	25 800,00
+8	Lepicí páska 19 mm × 33 m	1	1 290,00	1 290,00
+9	Monitorový držák	2	8,40	16,80
+10	Kotouč pásky do pokladny	12	249,90	2 998,80
+11	Myš bezdrátová	20	249,90	4 998,00
+12	Sešívačka kancelářská	5	149,00	745,00
+	Celkem bez DPH			106 904,10
+
+Šňůra ležela na židli, ve sklepě zůstalo jen pár lahví a dřevěná bedýnka. Na schůzi bylo přítomno 17
+
+členů ze 23, výbor je tedy usnášenischopný.

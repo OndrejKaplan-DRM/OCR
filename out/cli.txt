@@ -1,0 +1,25 @@
+ "vystupy": {
+  "docx": "D:\\a\\OCR\\OCR\\out\\faktura_foto (ocr).docx",
+  "xlsx": "D:\\a\\OCR\\OCR\\out\\faktura_foto (ocr).xlsx",
+  "txt": "D:\\a\\OCR\\OCR\\out\\faktura_foto (ocr).txt"
+ },
+ "stran": 1,
+ "cas_s": 5.2,
+ "strany": [
+  {
+   "znaku": 663,
+   "slov": 153,
+   "radku": 71,
+   "stavy": {
+    "ok": 654,
+    "vote": 7,
+    "unsure": 2,
+    "one": 0
+   },
+   "slov_ke_kontrole": 2,
+   "radku_ke_kontrole": 0,
+   "shoda": 0.9864,
+   "semafor": "zluta"
+  }
+ ]
+}

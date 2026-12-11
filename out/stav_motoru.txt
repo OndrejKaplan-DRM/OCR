@@ -1,0 +1,13 @@
+{
+ "verze": "0.7.0",
+ "modely": "D:\\a\\OCR\\OCR\\models",
+ "soubory": {
+  "tessdata/ces.traineddata": 10918912,
+  "tessdata/eng.traineddata": 15400601,
+  "tessdata/osd.traineddata": 10562874,
+  "tessdata_fast/ces.traineddata": 3795684,
+  "paddle/latin_rec.onnx": 8042023,
+  "paddle/det_mobile.onnx": 4826518
+ },
+ "tesseract": "5.5.4"
+}
