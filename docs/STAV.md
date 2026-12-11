@@ -1,7 +1,7 @@
 # Stav a předávka
 
-Poslední sešna: **2026-12-08/09 noc** (druhá: výstup jako zdroj, průchod naživo, lupa a vodítka, kontrolní součty).
-Další sešna začne oddílem **„Kde začít příště“** dole, pak `TODO.md`.
+Poslední sešna: **2026-12-09 → 2026-12-11** (0.2.1 → 0.6.1: skutečné sady, dva profily, fotky, skeny 100 dpi, í/i).
+Mapa sešny: `docs/PREDAVKA_2026-12-11.md`. Další sešna začne oddílem **„Kde začít příště“** dole (bod 00), pak `TODO.md`.
 
 ## Verze 0.6.1 – čárka nad i podle četnosti slov (2026-12-10, noc)
 
