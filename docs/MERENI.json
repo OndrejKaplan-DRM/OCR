@@ -29,7 +29,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "cisty",
-"cas": 8.19,
+"cas": 7.21,
 "semafor": "zluta"
 },
 {
@@ -62,7 +62,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "sklon7",
-"cas": 7.13,
+"cas": 7.44,
 "semafor": "zluta"
 },
 {
@@ -72,7 +72,7 @@
 "rad_chybi": 0,
 "znaku_navic": 2,
 "slov": 154,
-"slov_oznac": 5,
+"slov_oznac": 8,
 "slov_pravda": 152,
 "slov_ok": 147,
 "cisel": 22,
@@ -95,7 +95,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "vybledle",
-"cas": 6.55,
+"cas": 6.67,
 "semafor": "zluta"
 },
 {
@@ -105,7 +105,7 @@
 "rad_chybi": 0,
 "znaku_navic": 0,
 "slov": 152,
-"slov_oznac": 2,
+"slov_oznac": 3,
 "slov_pravda": 152,
 "slov_ok": 150,
 "cisel": 22,
@@ -128,7 +128,7 @@
 "druh": "dopis",
 "pismo": "sans",
 "poskozeni": "zvlneni",
-"cas": 6.02,
+"cas": 5.96,
 "semafor": "zluta"
 },
 {
@@ -138,7 +138,7 @@
 "rad_chybi": 0,
 "znaku_navic": 0,
 "slov": 143,
-"slov_oznac": 2,
+"slov_oznac": 3,
 "slov_pravda": 143,
 "slov_ok": 141,
 "cisel": 16,
@@ -161,7 +161,7 @@
 "druh": "dopis",
 "pismo": "serif",
 "poskozeni": "sklon2",
-"cas": 7.95,
+"cas": 7.61,
 "semafor": "zluta"
 },
 {
@@ -171,7 +171,7 @@
 "rad_chybi": 0,
 "znaku_navic": 0,
 "slov": 143,
-"slov_oznac": 3,
+"slov_oznac": 4,
 "slov_pravda": 143,
 "slov_ok": 140,
 "cisel": 16,
@@ -194,7 +194,7 @@
 "druh": "dopis",
 "pismo": "serif",
 "poskozeni": "foto",
-"cas": 6.4,
+"cas": 6.61,
 "semafor": "zluta"
 },
 {
@@ -204,13 +204,13 @@
 "rad_chybi": 0,
 "znaku_navic": 27,
 "slov": 150,
-"slov_oznac": 1,
+"slov_oznac": 6,
 "slov_pravda": 143,
 "slov_ok": 141,
 "cisel": 16,
 "cisel_ok": 16,
 "cisel_falesnych": 4,
-"cisel_tichych": 4,
+"cisel_tichych": 0,
 "radku_oznac": 0,
 "tab_pravda": 0,
 "tab_nalez": 0,
@@ -227,7 +227,7 @@
 "druh": "dopis",
 "pismo": "serif",
 "poskozeni": "dpi100",
-"cas": 6.19,
+"cas": 6.1,
 "semafor": "zluta"
 },
 {
@@ -260,7 +260,7 @@
 "druh": "formular",
 "pismo": "sans",
 "poskozeni": "sklon2",
-"cas": 6.48,
+"cas": 6.42,
 "semafor": "zluta"
 },
 {
@@ -293,7 +293,7 @@
 "druh": "formular",
 "pismo": "sans",
 "poskozeni": "foto",
-"cas": 5.69,
+"cas": 4.95,
 "semafor": "zluta"
 },
 {
@@ -326,7 +326,7 @@
 "druh": "formular",
 "pismo": "sans",
 "poskozeni": "dpi100",
-"cas": 4.3,
+"cas": 4.39,
 "semafor": "zluta"
 },
 {
@@ -359,7 +359,7 @@
 "druh": "formular",
 "pismo": "serif",
 "poskozeni": "jpeg150",
-"cas": 5.61,
+"cas": 6.99,
 "semafor": "zluta"
 },
 {
@@ -392,7 +392,7 @@
 "druh": "formular",
 "pismo": "serif",
 "poskozeni": "otoceno",
-"cas": 9.42,
+"cas": 10.24,
 "semafor": "zluta"
 },
 {
@@ -425,7 +425,7 @@
 "druh": "formular",
 "pismo": "serif",
 "poskozeni": "kopie",
-"cas": 5.78,
+"cas": 6.56,
 "semafor": "cervena"
 },
 {
@@ -458,7 +458,7 @@
 "druh": "tabulka",
 "pismo": "sans",
 "poskozeni": "jpeg150",
-"cas": 5.78,
+"cas": 4.97,
 "semafor": "zluta"
 },
 {
@@ -491,7 +491,7 @@
 "druh": "tabulka",
 "pismo": "sans",
 "poskozeni": "otoceno",
-"cas": 8.57,
+"cas": 7.95,
 "semafor": "zluta"
 },
 {
@@ -524,7 +524,7 @@
 "druh": "tabulka",
 "pismo": "sans",
 "poskozeni": "kopie",
-"cas": 5.28,
+"cas": 5.75,
 "semafor": "cervena"
 },
 {
@@ -534,7 +534,7 @@
 "rad_chybi": 0,
 "znaku_navic": 0,
 "slov": 178,
-"slov_oznac": 2,
+"slov_oznac": 3,
 "slov_pravda": 178,
 "slov_ok": 178,
 "cisel": 89,
@@ -557,7 +557,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "cisty",
-"cas": 7.75,
+"cas": 8.65,
 "semafor": "zluta"
 },
 {
@@ -567,7 +567,7 @@
 "rad_chybi": 0,
 "znaku_navic": 1,
 "slov": 179,
-"slov_oznac": 2,
+"slov_oznac": 5,
 "slov_pravda": 178,
 "slov_ok": 178,
 "cisel": 89,
@@ -590,7 +590,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "sklon7",
-"cas": 7.54,
+"cas": 8.68,
 "semafor": "zluta"
 },
 {
@@ -600,7 +600,7 @@
 "rad_chybi": 0,
 "znaku_navic": 6,
 "slov": 179,
-"slov_oznac": 11,
+"slov_oznac": 22,
 "slov_pravda": 178,
 "slov_ok": 177,
 "cisel": 89,
@@ -623,7 +623,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "vybledle",
-"cas": 7.65,
+"cas": 8.42,
 "semafor": "zluta"
 },
 {
@@ -656,7 +656,7 @@
 "druh": "tabulka",
 "pismo": "serif",
 "poskozeni": "zvlneni",
-"cas": 6.84,
+"cas": 6.65,
 "semafor": "cervena"
 },
 {
@@ -689,7 +689,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "cisty",
-"cas": 6.51,
+"cas": 5.98,
 "semafor": "zluta"
 },
 {
@@ -722,7 +722,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "sklon7",
-"cas": 6.09,
+"cas": 7.19,
 "semafor": "zluta"
 },
 {
@@ -755,7 +755,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "vybledle",
-"cas": 5.65,
+"cas": 5.84,
 "semafor": "zluta"
 },
 {
@@ -788,7 +788,7 @@
 "druh": "tabulka_bez",
 "pismo": "sans",
 "poskozeni": "zvlneni",
-"cas": 5.64,
+"cas": 5.66,
 "semafor": "zluta"
 },
 {
@@ -798,7 +798,7 @@
 "rad_chybi": 1,
 "znaku_navic": 2,
 "slov": 170,
-"slov_oznac": 1,
+"slov_oznac": 4,
 "slov_pravda": 170,
 "slov_ok": 169,
 "cisel": 88,
@@ -821,7 +821,7 @@
 "druh": "tabulka_bez",
 "pismo": "serif",
 "poskozeni": "sklon2",
-"cas": 7.05,
+"cas": 7.14,
 "semafor": "zluta"
 },
 {
@@ -854,7 +854,7 @@
 "druh": "tabulka_bez",
 "pismo": "serif",
 "poskozeni": "foto",
-"cas": 5.48,
+"cas": 4.75,
 "semafor": "zluta"
 },
 {
@@ -864,7 +864,7 @@
 "rad_chybi": 1,
 "znaku_navic": 2,
 "slov": 170,
-"slov_oznac": 3,
+"slov_oznac": 6,
 "slov_pravda": 170,
 "slov_ok": 169,
 "cisel": 88,
@@ -887,7 +887,7 @@
 "druh": "tabulka_bez",
 "pismo": "serif",
 "poskozeni": "dpi100",
-"cas": 5.02,
+"cas": 5.56,
 "semafor": "zluta"
 },
 {
@@ -920,7 +920,7 @@
 "druh": "clanek",
 "pismo": "sans",
 "poskozeni": "sklon2",
-"cas": 9.63,
+"cas": 9.31,
 "semafor": "zluta"
 },
 {
@@ -953,7 +953,7 @@
 "druh": "clanek",
 "pismo": "sans",
 "poskozeni": "foto",
-"cas": 8.17,
+"cas": 7.35,
 "semafor": "zluta"
 },
 {
@@ -963,7 +963,7 @@
 "rad_chybi": 0,
 "znaku_navic": 0,
 "slov": 285,
-"slov_oznac": 0,
+"slov_oznac": 4,
 "slov_pravda": 285,
 "slov_ok": 285,
 "cisel": 26,
@@ -986,17 +986,17 @@
 "druh": "clanek",
 "pismo": "sans",
 "poskozeni": "dpi100",
-"cas": 7.64,
-"semafor": "zelena"
+"cas": 6.39,
+"semafor": "zluta"
 },
 {
 "znaku": 1669,
 "chyb": 17,
-"tichych": 14,
+"tichych": 10,
 "rad_chybi": 0,
 "znaku_navic": 0,
 "slov": 269,
-"slov_oznac": 5,
+"slov_oznac": 9,
 "slov_pravda": 269,
 "slov_ok": 266,
 "cisel": 13,
@@ -1019,7 +1019,7 @@
 "druh": "clanek",
 "pismo": "serif",
 "poskozeni": "jpeg150",
-"cas": 8.38,
+"cas": 8.62,
 "semafor": "zluta"
 },
 {
@@ -1052,7 +1052,7 @@
 "druh": "clanek",
 "pismo": "serif",
 "poskozeni": "otoceno",
-"cas": 10.58,
+"cas": 14.75,
 "semafor": "zluta"
 },
 {
@@ -1085,7 +1085,7 @@
 "druh": "clanek",
 "pismo": "serif",
 "poskozeni": "kopie",
-"cas": 7.66,
+"cas": 8.66,
 "semafor": "cervena"
 },
 {
@@ -1118,7 +1118,7 @@
 "druh": "lab",
 "pismo": "sans",
 "poskozeni": "jpeg150",
-"cas": 4.32,
+"cas": 5.83,
 "semafor": "cervena"
 },
 {
@@ -1151,7 +1151,7 @@
 "druh": "lab",
 "pismo": "sans",
 "poskozeni": "otoceno",
-"cas": 6.63,
+"cas": 7.76,
 "semafor": "cervena"
 },
 {
@@ -1184,7 +1184,7 @@
 "druh": "lab",
 "pismo": "sans",
 "poskozeni": "kopie",
-"cas": 4.96,
+"cas": 7.02,
 "semafor": "cervena"
 },
 {
@@ -1217,23 +1217,23 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "cisty",
-"cas": 6.32,
+"cas": 7.86,
 "semafor": "cervena"
 },
 {
 "znaku": 577,
 "chyb": 24,
-"tichych": 18,
+"tichych": 16,
 "rad_chybi": 1,
 "znaku_navic": 22,
 "slov": 115,
-"slov_oznac": 13,
+"slov_oznac": 16,
 "slov_pravda": 113,
 "slov_ok": 101,
 "cisel": 39,
 "cisel_ok": 37,
 "cisel_falesnych": 9,
-"cisel_tichych": 2,
+"cisel_tichych": 1,
 "radku_oznac": 0,
 "tab_pravda": 1,
 "tab_nalez": 1,
@@ -1250,17 +1250,17 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "sklon7",
-"cas": 6.23,
+"cas": 8.11,
 "semafor": "zluta"
 },
 {
 "znaku": 577,
 "chyb": 73,
-"tichych": 52,
+"tichych": 50,
 "rad_chybi": 8,
 "znaku_navic": 47,
 "slov": 112,
-"slov_oznac": 32,
+"slov_oznac": 38,
 "slov_pravda": 113,
 "slov_ok": 83,
 "cisel": 39,
@@ -1283,7 +1283,7 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "vybledle",
-"cas": 5.81,
+"cas": 7.87,
 "semafor": "cervena"
 },
 {
@@ -1316,7 +1316,7 @@
 "druh": "lab",
 "pismo": "serif",
 "poskozeni": "zvlneni",
-"cas": 5.73,
+"cas": 6.73,
 "semafor": "cervena"
 }
 ]

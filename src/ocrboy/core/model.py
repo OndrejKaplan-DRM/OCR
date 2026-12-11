@@ -37,6 +37,7 @@ class Word:
     bold: bool = False
     italic: bool = False
     note: str = ""        # výsledek kontroly bez čtení písmen („součet ✓“, „IČO ✗“ …)
+    kind: str = ""        # "rukou" = nejspíš rukopis (nečitelný, ke kontrole; krok 2a), jinak tisk
 
     @property
     def unsure(self) -> bool:
@@ -180,7 +181,7 @@ def from_dict(d: dict) -> Document:
         words = [Word(w["text"], box(w["box"]), [Char(c["c"], box(c["box"]), c["state"], [tuple(a) for a in c["alts"]],
                                                        c.get("ab", ""), c.get("drop", ""))
                                                   for c in w["chars"]], w["conf"], w["bold"], w["italic"],
-                      w.get("note", ""))
+                      w.get("note", ""), w.get("kind", ""))
                  for w in x["words"]]
         return Line(box(x["box"]), words, x["flags"], x["ink"], x["size"], x.get("base", 0), x.get("xh", 0.0),
                     x.get("anchor", ""))

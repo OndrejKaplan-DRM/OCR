@@ -183,8 +183,8 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, t
             osd: bool = True) -> Prepared:
     """choose(šedý, šedý otočený) → True, když se otočená stránka čte lépe (zkouška čtením z pipeline). Bez ní rozhodne
     jistota OSD. OSD se na vybledlé stránce spletlo o 180° (měření 1): proto zkouška, ne slepá důvěra."""
-    info: dict = {"kroky": []}
-    steps = info["kroky"]
+    info: dict = {"kroky": [], "geom": []}
+    steps, geo = info["kroky"], info["geom"]              # geom: kroky geometrie pro zpětné rámečky (core/geom.py, B)
     from PIL import Image
     orig = rgb
     st = photo.straighten(Image.fromarray(rgb))
@@ -200,6 +200,9 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, t
         corners = [back(0, 0), back(fw - 1, 0), back(fw - 1, fh - 1), back(0, fh - 1)]
         rgb = np.asarray(flat).copy()
         dpi = dpi_est
+        fl = np.array([[0, 0], [fw - 1, 0], [fw - 1, fh - 1], [0, fh - 1]], np.float32)
+        geo.append({"k": "persp", "H": [round(float(v), 9) for v in
+                                        cv2.getPerspectiveTransform(fl, np.array(corners, np.float32)).ravel()]})
         steps.append("fotka: list narovnán")
         info["fotka"] = True
     if say is not None:
@@ -209,25 +212,31 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, t
     if not dpi:
         dpi = 300.0 * (ch or 28) / 28
     gray, rgb, scale = _scale_to(gray, rgb, ch, target_h)
+    if scale != 1.0:
+        geo.append({"k": "scale", "s": scale})
     deg, conf = osd_rotation(gray, tessdata) if osd else (0, 0.0)     # rychlý profil: OSD až při nízké shodě motorů
     info["osd"] = [deg, round(conf, 2)]
     if deg:
         cand = _rot90(gray, deg)
         use = choose(gray, cand) if choose is not None else conf >= 1.5
         if use:
+            geo.append({"k": "rot90", "deg": deg, "w": int(gray.shape[1]), "h": int(gray.shape[0])})
             gray, rgb = cand, _rot90(rgb, deg)
             steps.append(f"otočeno o {deg}°")
             ch2 = char_height(gray)                      # výška tahů bokem otočeného textu je šířka písmen: přepočítat
             if ch2 and abs(ch2 / target_h - 1) > 0.25:
                 gray, rgb, s2 = _scale_to(gray, rgb, ch2, target_h)
                 scale *= s2
+                if s2 != 1.0:
+                    geo.append({"k": "scale", "s": s2})
         else:
             steps.append(f"otočení o {deg}° zamítnuto zkouškou čtení")
     if scale != 1.0:
         steps.append(f"zvětšeno ×{scale:.2f}")
     dw = dewarp.straighten_lines(gray, rgb, char_height(gray) or target_h)
     if dw is not None:                                   # prohnutý list: sklon řádků se po stránce mění (D-030)
-        gray, rgb, spread = dw
+        gray, rgb, spread, bend = dw
+        geo.append(dict(bend, k="bend"))
         steps.append(f"řádky narovnány (sklon se po stránce měnil o {spread:.1f}°)")
     info["vyska_tahu"] = char_height(gray)
     info["meritko"] = round(scale, 3)
@@ -238,6 +247,8 @@ def prepare(rgb: np.ndarray, dpi: float, tessdata: str, choose=None, say=None, t
 def apply_skew(p: Prepared, angle: float) -> Prepared:
     if abs(angle) < 0.05:
         return p
+    p.info.setdefault("geom", []).append({"k": "rot", "a": float(angle), "w": int(p.gray.shape[1]),
+                                          "h": int(p.gray.shape[0])})
     p.gray = rotate(p.gray, angle)
     p.rgb = rotate(p.rgb, angle, (255, 255, 255))
     p.info["kroky"].append(f"sklon {angle:+.2f}° narovnán")

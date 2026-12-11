@@ -47,5 +47,10 @@ def markdown(doc: M.Document) -> str:
     return "\n\n".join(out) + "\n"
 
 
-def to_json(doc: M.Document) -> str:
-    return json.dumps(doc.to_dict(), ensure_ascii=False)
+def to_json(doc: M.Document, profile: str = "") -> str:
+    """Model dokumentu (okno, `from_dict`) + smlouva pro PDF-boy pod klíčem „pdf“ a verze smlouvy (docs/SMLOUVA.md)."""
+    from ..core import contract
+    d = doc.to_dict()
+    c = contract.contract(doc, profile)
+    d["smlouva"], d["pdf"] = c.pop("smlouva"), c
+    return json.dumps(d, ensure_ascii=False, default=float)

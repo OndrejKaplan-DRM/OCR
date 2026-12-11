@@ -139,4 +139,25 @@ Formát: D-číslo, datum, rozhodnutí, proč, alternativy. Průběh a slepé ul
   se opraví; aspoň 2× častější se jen označí. Varianta pod zipf 1,5 nevyhrává nikdy; kus rozděleného slova na konci
   a začátku řádku se nechá (průchod až v pořadí čtení). Četnosti z wordfreq 3.1.1 (data CC BY-SA 4.0), jen slova s i/í,
   1,6 MB. Proti D-031 (slovník bez četností) nic neopravuje při větším písmu, kde motory čárku vidí.
+- **D-033 Ochranný podtisk není razítko** (`core/underprint.py`, `core/pipeline.py`, 2026-12-11, krok 2a, Ondřej „2a“).
+  Podtisk = barevný inkoust jednoho odstínu (koše po 5° HSV kolem vrcholu), který pokrývá ≥ 4 % stránky, je vidět v ≥ 70 %
+  políček mřížky 12 × 12 a není souvislá plocha (≤ 35 % bodů uvnitř 9 × 9; barevný papír na fotce 85 %, vlnovky 0–9 %).
+  Barevnost se měří nad nádechem černých tahů (jádra pod jasem 50). Na 55 skutečných stranách se našel jen na 5 dokladech.
+  Maska podtisku se vynechá z masky razítek; obraz ke čtení se nemění. Zamítnuto: zesvětlit body v odstínu podtisku podle
+  barevnosti – JPEG 4:2:0 rozmaže barvu do okrajů písmen (zisk 3: 14,3 → 17,5 %, zisk 1,5: 15,9 %). Zamítnuto i: linka,
+  která má inkoust nad i pod sebou, je střed rozmazaného slova (znaky +0,3 b., tichá +0,6 b.).
+- **D-034 Rukopis ve formuláři jako zvláštní třída** (`core/hand.py`, 2026-12-11, krok 2a). Slovo, jehož inkoust je
+  o ≥ max(18, 3 MAD) světlejší než medián slov stránky, a není čisté (všechny znaky shodné, > 3 znaky, ve slovníku), dostane
+  `kind = "rukou"`, znaky nejisté a poznámku „rukopis?“. Formulář pojišťovny: tisk medián 96, rukopis 123. Tiché „navíc“
+  na formulářích 172 → 140 znaků. Podmínka čistého slova drží šedé popisky vymyšlených stran mimo (bez ní +1 b. označených).
+- **D-035 Smlouva OCR-boy → PDF-boy, verze 1** (`core/contract.py`, `core/geom.py`, `tool.py`, `docs/SMLOUVA.md`, 2026-12-11,
+  krok B, schváleno u PDF-boy 2026-12-11 00:06). MODEL.json = model dokumentu + `smlouva: 1` + `pdf` (rámečky v bodech
+  stránky PDF). Předúprava zapisuje kroky geometrie (perspektiva, zvětšení, otočení o 90°, prohnutí, sklon) do `prep.geom`,
+  smlouva je obrací; zdroj nese počátek a DPI obrázku na stránce. Test: slovo na posunutém skenu se sklonem 1,5° sedí pod 3 body.
+- **D-036 Svědci v dokumentu a kontext věty** (`core/witness.py`, `core/context.py`, 2026-12-11, kroky A a C). Opakované
+  slovo (≥ 4 znaky) s odchylkou v jednom znaku, kterou jinde dokument jistě čte aspoň 2× a 2× častěji: nejisté písmeno se
+  opraví, jen když je většina ve slovníku a častější; jisté čtení se nemění (šablona čtená shodně špatně je stejně častá
+  jako správná: označování dalo +0,9 b. označených za −0,003 % tiché); koncovky se nehlasují (pády); číslice jen označit
+  a jen u kódů s písmeny (SPZ, VIN). RČ ↔ datum narození na téže straně (shoda potvrdí, jedna číslice rozdílu označí),
+  VIN s I/O/Q označit. Pád podle přídavného jména (-ých/-ích + slovo na -i, varianta na -í běžná) jen označit s návrhem.
 

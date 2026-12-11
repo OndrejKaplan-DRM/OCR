@@ -4,13 +4,11 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Teď (E0 → E1)
 
-- [ ] **2a (Ondřej 2026-12-10):** rukopis ve formulářích označit jako nečitelný místo tichého šumu; ochranný podtisk
-      (vlnovky) odfiltrovat; razítka do oblouku nečíst.
-- [ ] **Dokument jako celek:** stejná entita na více stranách hlasuje (jméno, RČ, VIN, SPZ), dva skeny téže strany hlasují.
-- [ ] **Svědci čísel:** RČ bez lomítka (mod 11), VIN, laboratorní vztahy (MCV = HCT/RBC, MCH, MCHC, PCT, RATIO).
-- [ ] **Kontext věty:** pád podle sousedního slova (měkkých částí → í), dvojice slov.
-- [ ] **Spis stránky** (kandidáti + stopy „proč“) jako společný formát pro OCR-boy, PDF-boy a okno; rychlé a přesné nástroje
-      po oblastech (vize Ondřeje 2026-12-10).
+- [ ] Formuláře 100 dpi (tichá 14 %): vybledlá rozmazaná strana a podhodnocená výška písma; razítka do oblouku jako tvar.
+- [ ] Dva skeny téže strany hlasují; SPZ; laboratorní vztahy (MCV = HCT/RBC, MCH, MCHC, PCT, RATIO); šablona úředního formuláře.
+- [ ] Označeno na vymyšlených 8,1 → 8,9 % po 0.7.0: ubrat falešné poplachy (rukopis, svědci).
+- [ ] Kontext věty dál: dvojice slov (zatím jen pád po „-ých/-ích“).
+- [ ] Okno: ukázat stopy „proč“ ze smlouvy u slova; PDF-boy adaptér na smlouvu 1.
 - [ ] Porovnat pravdu sady 2026-12-10 (20 skenů) s pravdou sešny PDF-boy, až ji uloží.
 - [ ] **Po kritice 2026-12-10** (0.4.0 hotovo: textová vrstva, střídmá typografie, formuláře podle zdroje, 0/o):
       ověřit s Ondřejem na jeho souborech; rastrové obrázky v digitální straně (číst, nebo jen ukázat?); „Ke kontrole“
@@ -54,6 +52,8 @@ Seřazeno podle přínosu. Plán a etapy: `docs/PLAN.md`. Čísla: `docs/MERENI.
 
 ## Hotovo
 
+- [x] 0.7.0 (2026-12-11): ochranný podtisk, rukopis jako třída, svědci v dokumentu (slova, VIN, RČ), kontext pádu,
+      smlouva 1 pro PDF-boy (`docs/SMLOUVA.md`) a `nastroj.json`. Skutečné dokumenty tichá 2,583 → 2,207 %.
 - [x] 0.3.1 (2026-12-09): číslice bez čtení písmen (D-025), tichá chybovost skutečných dokumentů 0,81 → 0,24 %.
 - [x] 0.3.0 (2026-12-09): rychlý profil 2× (D-022), Tesseract bez alternativ (D-024).
 - [x] 2026-12-09: pravda 6 výplatních pásek (`OCR-testdata/pravda/*.grid`, ověřená součty a anglickými verzemi),

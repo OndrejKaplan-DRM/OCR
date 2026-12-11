@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .. import paths
-from . import accents, checks, digital, digits, flip, layout, load, prep, sums, typo, vote
+from . import accents, checks, context, digital, digits, flip, hand, layout, load, prep, sums, typo, underprint, vote, witness
 from . import model as M
 from .eng_pp import Detector, Recognizer
 from .eng_tess import Tess
@@ -104,7 +104,7 @@ def _decide_skew(p: prep.Prepared, eng: Engines) -> prep.Prepared:
         # zkouška čtením pásu to nepoznala a ztratily se celé řádky)
         return prep.apply_skew(p, a)
     before = _strip_score(eng, p.gray, ch)
-    cand = prep.Prepared(p.rgb, p.gray, p.dpi, dict(p.info, kroky=list(p.info["kroky"])))
+    cand = prep.Prepared(p.rgb, p.gray, p.dpi, dict(p.info, kroky=list(p.info["kroky"]), geom=list(p.info["geom"])))
     cand = prep.apply_skew(cand, a)
     after = _strip_score(eng, cand.gray, ch)
     p.info["sklon_zkouska"] = [round(before, 3), round(after, 3)]
@@ -186,8 +186,15 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
     say("upraveno", obraz=p.rgb, kroky=list(p.info.get("kroky", [])), sklon=p.info.get("sklon", 0.0))
     t = time.perf_counter()
     line_h = (p.info.get("vyska_tahu") or 30) * 1.6
-    marks, mmask = _marks(p.rgb, line_h, cfg["zkouska"])
-    text = p.gray.copy()
+    up = underprint.detect(p.rgb)                         # ochranný podtisk dokladu (2a): ne razítko, ne text
+    rgb_m, text = p.rgb, p.gray.copy()
+    if up is not None:
+        upm = underprint.mask(p.rgb, up) > 0
+        rgb_m = p.rgb.copy()
+        rgb_m[upm] = 255
+        p.info["podtisk"] = up.as_info()
+        p.info["kroky"].append("ochranný podtisk: není razítko")
+    marks, mmask = _marks(rgb_m, line_h, cfg["zkouska"])
     text[mmask > 0] = 255                                 # barevný inkoust pryč (černý tisk pod razítkem zůstane)
     hs, vs, rmask = checks.rules(text, line_h)
     inside = lambda r: any(m.box[0] <= r[0] and r[2] <= m.box[2] and m.box[1] <= r[1] and r[3] <= m.box[3] for m in marks)  # noqa: E731
@@ -234,6 +241,8 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
         times["otočené řádky"] = time.perf_counter() - t
     t = time.perf_counter()
     page = M.Page(src.index, p.gray.shape[1], p.gray.shape[0], p.dpi, prep=p.info)
+    sdpi = src.dpi or p.dpi / max(1e-6, float(p.info.get("meritko") or 1.0))
+    p.info["body"] = dict(src.info.get("body", {}), dpi=round(sdpi, 3))     # zdroj → body stránky PDF (smlouva B)
     for k, (b0, b, crop, ra, rb) in enumerate(zip(boxes, cboxes, crops, reads_a, reads_b)):
         for w in ra or []:                              # souřadnice výřezu A → výřezu B
             w.box = (w.box[0] - PAD_A, w.box[1] - PAD_A, w.box[2] - PAD_A, w.box[3] - PAD_A)
@@ -279,10 +288,13 @@ def _run_page(src: load.Source, eng: Engines, say, osd: bool) -> tuple[M.Page, p
     page.rules = [list(map(int, r)) for r in hs + vs]
     page.marks = [{"box": list(map(int, m.box)), "role": m.role} for m in shown]
     finish_page(page, text)
+    page.prep["rukou"] = hand.apply(page, text)          # rukopis ve formuláři: nečitelný, ne tichý šum (2a)
     page.prep["carky_i"] = accents.apply(page, accents.source_height(p.info))   # drobné písmo: í/i podle četnosti (D-032),
     # až v pořadí čtení: kus rozděleného slova („vý-chozímu“) se pozná podle konce předchozího řádku
+    page.prep["pad"] = context.apply(page)                # pád podle souseda: návrh, ne přepis (krok C)
     page.prep["cislice"] = digits.apply(page, text)        # písmena místo číslic, čárka/tečka podle tvaru
     sums.apply(page)
+    witness.page(page)                                    # RČ proti datu narození, stavba VIN (krok A)
     say("kontroly", kontroly=page.checks)
     say("rozvrzeni", voditka=page.guides, bloky=[[b.kind, *b.box] for b in page.blocks],
         bunky=[list(c.box) for b in page.blocks if b.kind == "table" for c in b.cells])
@@ -471,6 +483,7 @@ def run(path: str, eng: Engines | None = None, pages: list[int] | None = None, k
             doc.pages.append(page)
             if keep_images:
                 images.append(p.rgb)
+        witness.document(doc)
         return doc, images
     finally:
         if own:

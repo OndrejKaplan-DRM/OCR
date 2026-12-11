@@ -61,7 +61,8 @@ def load_image(path: str) -> list[Source]:
 
 
 def _placed_image(page):
-    """Stránka tvořená jedním velkým obrázkem → (RGB v původním rozlišení i s otočením, DPI) nebo None."""
+    """Stránka tvořená jedním velkým obrázkem → (RGB v původním rozlišení i s otočením, DPI, levý horní roh obrázku na
+    stránce v bodech) nebo None."""
     import pymupdf
     if page.rotation:
         return None
@@ -83,7 +84,7 @@ def _placed_image(page):
     a, b, c, d, e, f = info["transform"]
     z = math.sqrt(w * h / max(1.0, bbox.width * bbox.height))
     if abs(b) < 1e-6 and abs(c) < 1e-6 and a > 0 and d > 0:
-        return np.asarray(raw).copy(), 72 * z
+        return np.asarray(raw).copy(), 72 * z, bbox.x0, bbox.y0
     size = (max(1, round(bbox.width * z)), max(1, round(bbox.height * z)))
     m = [[a / w * z, c / h * z, (e - bbox.x0) * z], [b / w * z, d / h * z, (f - bbox.y0) * z]]
     det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
@@ -95,7 +96,7 @@ def _placed_image(page):
     edge = raw.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
     mask = Image.new("L", raw.size, 255).transform(size, Image.Transform.AFFINE, inv, Image.Resampling.NEAREST)
     canvas = Image.composite(canvas, Image.new("RGB", size, edge), mask)
-    return np.asarray(_limit(canvas)).copy(), 72 * z
+    return np.asarray(_limit(canvas)).copy(), 72 * z, bbox.x0, bbox.y0
 
 
 def load_pdf(path: str, pages: list[int] | None = None, password: str = "", use_layer: bool = True) -> list[Source]:
@@ -110,12 +111,14 @@ def load_pdf(path: str, pages: list[int] | None = None, password: str = "", use_
             kind = textlayer.classify(page)
             placed = _placed_image(page) if not text else None
             if placed is not None:
-                rgb, dpi = placed
-                out.append(Source(rgb, dpi, i, "pdf-obrazek", text, {"vrstva": kind}))
+                rgb, dpi, x0, y0 = placed
+                out.append(Source(rgb, dpi, i, "pdf-obrazek", text, {"vrstva": kind, "body": {"x0": x0, "y0": y0, "w": page.rect.width,
+                                                                                  "h": page.rect.height}}))
                 continue
             pix = page.get_pixmap(dpi=300, alpha=False)
             rgb = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n)[:, :, :3].copy()
-            src = Source(rgb, 300.0, i, "pdf-vykresleni", text, {"vrstva": kind})
+            src = Source(rgb, 300.0, i, "pdf-vykresleni", text,
+                         {"vrstva": kind, "body": {"x0": 0.0, "y0": 0.0, "w": page.rect.width, "h": page.rect.height}})
             if kind["vrstva"] == "digitalni" and use_layer:
                 src.layer = textlayer.extract(page, 300.0)
                 src.origin = "pdf-text"

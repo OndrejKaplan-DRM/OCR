@@ -3,6 +3,21 @@
 Poslední sešna: **2026-12-09 → 2026-12-11** (0.2.1 → 0.6.1: skutečné sady, dva profily, fotky, skeny 100 dpi, í/i).
 Mapa sešny: `docs/PREDAVKA_2026-12-11.md`. Další sešna začne oddílem **„Kde začít příště“** dole (bod 00), pak `TODO.md`.
 
+## Verze 0.7.0 – formuláře, dokument jako celek, smlouva pro PDF-boy (2026-12-11)
+
+- **2a (D-033):** zelený ochranný podtisk (vlnovky) poznán podle pásma odstínu, pokrytí a rozprostření (`core/underprint.py`);
+  nebere se jako razítko, takže razítkové „značky“ už nepolykají řádky textu. Rukopis ve formulářích (`core/hand.py`): slovo
+  s inkoustem výrazně světlejším/jiným než tisk strany a mimo slovník → druh `rukou`, znaky nejisté („rukopis?“), ne tichý šum.
+  Formuláře 100 dpi: tichá **17,109 → 14,039 %**. Zamítnuto: zesvětlení podtisku (zisk 3 i 1,5 horší), filtr pásu textu podle linek.
+- **A (D-034):** `core/witness.py` – stejné slovo na více stranách hlasuje (jen písmena v kořeni, číslice v kódech jen označí,
+  jisté čtení se nemění); VIN (I/O/Q označit), RČ proti datu narození na téže straně. `bench_real.py` hlasuje po dokumentech.
+- **B (D-035):** model JSON `"smlouva": 1` (`core/contract.py`, `docs/SMLOUVA.md`): slova s rámečky v bodech stránky zdroje
+  (zpětný řetěz předúpravy `core/geom.py`: perspektiva, měřítko, otočení, prohnutí), stav, jistota, stopy „proč“; `nastroj.json`
+  v `dist/OCRboy/` (`tool.py`).
+- **C (D-036):** `core/context.py` – pád podle souseda („…ých/…ích“ + slovo na -i → návrh -í, označit, nepřepsat).
+- Měření (48 skutečných stran, plný): celkem tichá **2,583 → 2,207 %**, foto 0,401 % beze změny, sken100 1,154 → 1,102 %.
+  Vymyšlené (`tests/bench.py`): 1,183 → 1,159 %, tichá čísla 17 → 12, ale označeno 8,1 → 8,9 % (cena, TODO).
+
 ## Verze 0.6.1 – čárka nad i podle četnosti slov (2026-12-10, noc)
 
 - `core/accents.py` (D-032): v drobném písmu (zdroj < 10,5 bodu) se í/i rozhoduje četností slov (wordfreq, CC BY-SA 4.0).
@@ -135,20 +150,13 @@ Rychlost: 5–9 s na stranu v sandboxu (2 jádra), 3–4 s na serveru CI.
 
 ## Kde začít příště
 
-00. **Pořadí práce (Ondřej 2026-12-11 00:10: „2a“, pak „ABC“)** – vize sady nástrojů v deníku 2026-12-10 23:08 a v projektu
-    claude.ai `claude/Sada_Boy_spoluprace_2026-12-10.md` (role, smlouva), smlouva PDF-boy ↔ OCR-boy v PDF-boy `docs/SYNC_OCR.md`.
-    - **2a:** rukopis ve formulářích jako zvláštní třída (označit jako nečitelný, ne tichý šum), ochranný podtisk (vlnovky)
-      odfiltrovat, razítka do oblouku nečíst. Formuláře (`sken100-formular`) mají tichou chybovost 17,1 %.
-    - **A – dokument jako celek a svědci čísel:** stejná entita na více stranách hlasuje (jméno, RČ, VIN, SPZ, šablonové
-      hlavičky), dva skeny téže strany hlasují (i pro í/i); RČ bez lomítka (dělitelnost 11 + datum narození na téže straně),
-      VIN (17 znaků bez I, O, Q), kódy MKN-10, laboratorní vztahy (MCV = HCT/RBC, MCH, MCHC = HGB/HCT, PCT, RATIO = APTT/APTTN,
-      osmolalita), pořadí dat. Nápad PDF-boy: poznat druh úředního formuláře a tištěné popisky vzít ze šablony.
-    - **B – spis stránky a napojení PDF-boy:** model JSON se `"smlouva": 1` (slova s rámečky v bodech stránky, stav jistoty,
-      bloky, tabulky, značky) + stopy „proč“ u každé opravy; PDF-boy volá `OCRboy-cli prevod … --proces MODEL.json --profil
-      rychly` (schváleno u PDF-boy 2026-12-11 00:06, podmínka 0,1 % padá); `nastroj.json` pro sadu `Boy\`.
-    - **C – kontext věty:** pád podle souseda („měkkých částí“ → í), dvojice slov; návrh ano, tiché přepsání tiskového
-      překlepu ne.
-    Skeny 100 dpi zbývá: pád slova (dětí/děti), odpad z razítek a log.
+00. **Po 0.7.0 (2a, A, B, C hotové v první podobě)** – další kroky podle přínosu:
+    - Formuláře 100 dpi stále 14 % tiché: nejhorší je vybledlá rozmazaná strana (polovina tichých chyb = chybějící slova);
+      výška písma (`vyska_tahu`) se na rozmazaném 100 dpi podhodnocuje → zvětšení nestačí. Razítka do oblouku zatím jen jako
+      značky (bez zvláštního tvaru).
+    - Svědci: laboratorní vztahy (MCV = HCT/RBC, MCH, MCHC, RATIO), šablona úředního formuláře (nápad PDF-boy), SPZ.
+    - Označeno na vymyšlených 8,9 % (z 8,1): rozebrat, co přidal rukopis/svědci, a ubrat falešné poplachy.
+    - PDF-boy: adaptér na smlouvu 1 je na straně PDF-boy (`docs/SMLOUVA.md`), domluvit přes jeho sešnu.
 0. **Ondřejova kritika 2026-12-10** (`docs/DECISIONS.md` D-026–D-029): zeptat se, jak působí 0.4.0 na jeho souborech
    (digitální PDF, Word z výplatní pásky). Otevřené z kritiky: (a) rastrové obrázky uvnitř digitální strany se nečtou;
    (b) „Ke kontrole“ ukazuje výřezy i z šumu (razítko, okraj) – zvážit skrytí jednopísmenných nesmyslů; (c) nápověda

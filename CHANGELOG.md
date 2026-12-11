@@ -1,5 +1,21 @@
 # Změny
 
+## 0.7.0 – formuláře s podtiskem a rukopisem, smlouva s PDF-boy, svědci v dokumentu (2026-12-11)
+
+- **Ochranný podtisk** (D-033, `core/underprint.py`): barevné vlnovky dokladů (technický průkaz, osvědčení o emisích)
+  se poznají podle odstínu rozprostřeného po celé ploše a už se neberou za razítko přes půl stránky, které spolklo řádky.
+  Formuláře 100 dpi: tichá chybovost 17,11 → 14,30 %, jedna strana 36 → 8 %.
+- **Rukopis jako nečitelný** (D-034, `core/hand.py`): slovo psané rukou (inkoust světlejší než tisk stránky, ne čisté
+  slovo ze slovníku) je ke kontrole se stavem `rukou`, ne tichý šum. Formuláře → 14,04 %.
+- **Smlouva s PDF-boy, verze 1** (D-035, `core/contract.py`, `core/geom.py`, `docs/SMLOUVA.md`): MODEL.json má rámečky slov
+  v bodech stránky PDF (předúprava si zapisuje geometrii a obrací ji), stav slova, stopy „proč“, tabulky, značky
+  a kontroly. `nastroj.json` pro sadu Boy\ vyrábí `build.py`.
+- **Svědci v dokumentu** (D-036, `core/witness.py`): opakované slovo napříč stranami opraví nejisté písmeno (číslice jen
+  označí a jen u kódů), rodné číslo potvrdí datum narození na téže straně (a naopak), VIN s I/O/Q se označí.
+- **Kontext věty** (D-036, `core/context.py`): „měkkých části“ → návrh „částí“, jen označení, nikdy přepis.
+- Skutečné dokumenty celkem 2,583 → 2,207 %, skeny 100 dpi 1,154 → 1,102 %, fotky 0,401 % beze změny; vymyšlené strany
+  1,183 → 1,159 % (tichá čísla 17 → 12), označeno 8,1 → 8,9 %.
+
 ## 0.6.1 – čárka nad i v drobném písmu podle četnosti slov (2026-12-10, noc)
 
 - **Čárka nad i** (D-032): ve skenech kolem 100 dpi se „í“ čte jako „i“ (čárka splyne s tečkou). Slovo, jehož varianta

@@ -447,6 +447,7 @@ def main(argv=None) -> int:
     ap.add_argument("--profil", default="plny", choices=["plny", "rychly"])
     ap.add_argument("--jen", help="čárkou oddělené začátky jmen souborů pravdy")
     ap.add_argument("--znovu", action="store_true", help="nepoužít mezipaměť stran")
+    ap.add_argument("--bez-dokumentu", action="store_true", help="bez svědků napříč stranami (krok A), pro srovnání")
     ap.add_argument("--zapsat", help="souhrn (bez názvů) do souboru, např. docs/MERENI_SKUTECNE.md")
     ap.add_argument("--show", action="store_true", help="chybějící a navíc slova (OBSAH DOKUMENTU – jen terminál)")
     a = ap.parse_args(argv)
@@ -459,10 +460,21 @@ def main(argv=None) -> int:
     rows, count = [], Counter()
     print(f"{'strana':10} {'znaky':>7} {'tichá':>7} {'označ':>6} {'F1':>6} {'čísla':>9} {'fal':>4} {'tich':>4} "
           f"{'dvojice t/W/X':>14} {'s':>5}")
-    for g in grids:
+    read = {}
+    for g in grids:                                    # nejdřív všechny strany, pak svědci napříč dokumentem (krok A)
         m = re.match(r"(.+)_s(\d+)\.grid$", os.path.basename(g))
         pdf = os.path.join(DATA, "dokumenty", m.group(1) + ".pdf")
-        page, rgb, secs, cached = read_page(pdf, int(m.group(2)), a.profil, a.znovu)
+        read[g] = read_page(pdf, int(m.group(2)), a.profil, a.znovu)
+    if not a.bez_dokumentu:
+        from ocrboy.core import model as M
+        from ocrboy.core import witness
+        by_doc = defaultdict(list)
+        for g, (page, *_r) in read.items():
+            by_doc[re.match(r"(.+)_s\d+\.grid$", os.path.basename(g)).group(1)].append(page)
+        for name, pages in by_doc.items():
+            witness.document(M.Document(name, pages))
+    for g in grids:
+        page, rgb, secs, cached = read[g]
         txt, dx, xx = outputs(os.path.basename(g)[:-5], page, rgb, a.profil)
         r = score(g, page, txt, dx, xx)
         r.update(secs=secs, stran=1)

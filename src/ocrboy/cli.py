@@ -67,6 +67,8 @@ def convert(src: str, outdir: str | None, want: set[str], pages=None, progress=N
             images.append(p.rgb)
     finally:
         eng.close()
+    from .core import witness
+    witness.document(doc)                               # opakování napříč stranami (krok A)
     base = os.path.join(outdir or os.path.dirname(os.path.abspath(src)), os.path.splitext(os.path.basename(src))[0] + " (ocr)")
     out = {}
     if "docx" in want:
@@ -78,7 +80,7 @@ def convert(src: str, outdir: str | None, want: set[str], pages=None, progress=N
     if "md" in want:
         out["md"] = _atomic(base + ".md", lambda p: open(p, "w", encoding="utf-8").write(text_out.markdown(doc)))
     if "json" in want:
-        out["json"] = _atomic(base + ".json", lambda p: open(p, "w", encoding="utf-8").write(text_out.to_json(doc)))
+        out["json"] = _atomic(base + ".json", lambda p: open(p, "w", encoding="utf-8").write(text_out.to_json(doc, profile)))
     stats = [pg.stats for pg in doc.pages]
     return {"vystupy": out, "stran": len(doc.pages), "cas_s": round(time.perf_counter() - t, 1), "strany": stats}
 
@@ -145,7 +147,7 @@ def _process(src: str, out_json: str, pages, profile: str = "plny") -> int:
     import numpy as np
     from PIL import Image
 
-    from .core import load, pipeline
+    from .core import load, pipeline, witness
     from .core import model as M
     folder = os.path.dirname(os.path.abspath(out_json))
     log = open(os.path.join(folder, "prubeh.jsonl"), "w", encoding="utf-8")
@@ -178,8 +180,10 @@ def _process(src: str, out_json: str, pages, profile: str = "plny") -> int:
             say("strana_hotova", stran=len(sources), model=part, obraz=os.path.join(folder, f"strana_{k + 1}.png"),
                 cas=sum(page.times.values()), ke_kontrole=page.stats.get("slov_ke_kontrole", 0))
         eng.close()
+        witness.document(doc)                       # opakování napříč stranami (krok A)
+        from .export import text_out
         with open(out_json + ".part", "w", encoding="utf-8") as f:
-            json.dump(doc.to_dict(), f, ensure_ascii=False)
+            f.write(text_out.to_json(doc, profile))
         os.replace(out_json + ".part", out_json)
         say("hotovo", stran=len(doc.pages))
         return 0

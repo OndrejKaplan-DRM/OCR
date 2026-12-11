@@ -38,7 +38,7 @@ def run_page(src: load.Source, say=None) -> tuple[M.Page, prep.Prepared]:
     lay = src.layer or {}
     gray = cv2.cvtColor(src.rgb, cv2.COLOR_RGB2GRAY)
     info = {"kroky": ["textová vrstva PDF (přesný text, bez OCR)"], "zdroj": "vrstva", "sklon": 0.0,
-            "pisma": lay.get("pisma", [])}
+            "pisma": lay.get("pisma", []), "geom": [], "body": dict(src.info.get("body", {}), dpi=src.dpi)}
     p = prep.Prepared(src.rgb, gray, src.dpi, info)
     say("upraveno", obraz=p.rgb, kroky=list(info["kroky"]), sklon=0.0)
     figs = lay.get("figures", [])

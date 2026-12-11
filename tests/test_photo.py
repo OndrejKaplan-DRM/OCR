@@ -44,7 +44,7 @@ def test_bent_lines_are_straightened():
     ch = prep.char_height(bent)
     f = dewarp.slope_field(dewarp.line_slopes(bent, ch))
     assert f is not None and f[1] > 2.5                       # prohnutí změřeno (3,5° rozdíl)
-    g2, _c2, spread = dewarp.straighten_lines(bent, np.dstack([bent] * 3), ch)
+    g2, _c2, spread, _par = dewarp.straighten_lines(bent, np.dstack([bent] * 3), ch)
     f2 = dewarp.slope_field(dewarp.line_slopes(g2, ch))
     assert f2 is None or f2[1] < 0.6                         # po narovnání řádky vodorovně
 

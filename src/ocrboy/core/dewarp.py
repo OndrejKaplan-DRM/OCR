@@ -74,7 +74,7 @@ def slope_field(lines: list[tuple[float, float, float]]):
 
 
 def straighten_lines(gray: np.ndarray, rgb: np.ndarray, ch: float):
-    """→ (šedý, barevný, rozsah sklonu °) narovnané, nebo None, když není co narovnávat."""
+    """→ (šedý, barevný, rozsah sklonu °, parametry pro zpětnou geometrii) narovnané, nebo None, když není co narovnávat."""
     f = slope_field(line_slopes(gray, ch))
     if f is None or f[1] < MIN_SPREAD:
         return None
@@ -88,4 +88,4 @@ def straighten_lines(gray: np.ndarray, rgb: np.ndarray, ch: float):
     map_y = (yy[:, None] + s[:, None] * xs[None, :]).astype(np.float32)
     g2 = cv2.remap(gray, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     c2 = cv2.remap(rgb, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    return g2, c2, spread
+    return g2, c2, spread, {"coef": [float(v) for v in coef], "lo": lo, "hi": hi, "xc": xc}

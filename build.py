@@ -2,6 +2,7 @@
 
 Sestavuje se pro systém, na kterém příkaz běží; verzi pro Windows vyrábí CI (.github/workflows/build.yml)."""
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -21,6 +22,10 @@ def main() -> int:
                            "--distpath", os.path.join(ROOT, "dist"), "--workpath", os.path.join(ROOT, "dist", "_work")])
     out = os.path.join(ROOT, "dist", "OCRboy")
     shutil.copytree(os.path.join(ROOT, "models"), os.path.join(out, "models"), dirs_exist_ok=True)
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    from ocrboy import tool                                   # nastroj.json pro sadu Boy\ (Otevřít v…)
+    with open(os.path.join(out, "nastroj.json"), "w", encoding="utf-8") as f:
+        json.dump(tool.describe(), f, ensure_ascii=False, indent=1)
     lines = []
     for folder, _dirs, files in os.walk(out):
         for name in sorted(files):
